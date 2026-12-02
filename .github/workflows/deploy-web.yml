@@ -13,9 +13,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Version fijada a la que se usa en desarrollo. Con solo
+      # channel: stable el runner baja el Flutter mas reciente, y uno nuevo
+      # empezo a exigir Gradle 9.3.1 mientras el proyecto usa 8.14: el build
+      # de Android fallaba sin que nadie hubiera tocado el codigo.
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.38.4'
 
       - name: Install dependencies
         run: flutter pub get

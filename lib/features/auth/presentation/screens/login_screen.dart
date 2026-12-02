@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../shared/widgets/auth_top_bar.dart';
 import '../../data/datasources/remote/google_auth_service.dart';
+import '../widgets/google_sign_in_button.dart';
 import '../bloc/auth_bloc.dart';
 import '../widgets/auth_link_row.dart';
 import '../widgets/auth_panel.dart';
@@ -40,9 +43,24 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _usernameError;
   String? _passwordError;
   bool _googleLoading = false;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleSub;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!GoogleAuthService.isConfigured) return;
+    // En web el token no llega al pulsar el boton, sino por este stream.
+    _googleSub = googleAuthEvents().listen((event) {
+      if (event is! GoogleSignInAuthenticationEventSignIn) return;
+      final idToken = event.user.authentication.idToken;
+      if (idToken == null || idToken.isEmpty || !mounted) return;
+      context.read<AuthBloc>().add(GoogleLoginRequested(idToken));
+    }, onError: (_) {});
+  }
 
   @override
   void dispose() {
+    _googleSub?.cancel();
     _usernameCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
@@ -113,6 +131,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onForgotPassword: widget.onForgotPassword,
                       onGoogleSignIn: _signInWithGoogle,
                       googleLoading: _googleLoading,
+                      googleService: _google,
                       usernameError: _usernameError,
                       passwordError: _passwordError,
                     )
@@ -125,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onForgotPassword: widget.onForgotPassword,
                       onGoogleSignIn: _signInWithGoogle,
                       googleLoading: _googleLoading,
+                      googleService: _google,
                       usernameError: _usernameError,
                       passwordError: _passwordError,
                     );
@@ -153,6 +173,7 @@ class _WideLayout extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final VoidCallback onGoogleSignIn;
   final bool googleLoading;
+  final GoogleAuthService googleService;
   final String? usernameError;
   final String? passwordError;
 
@@ -165,6 +186,7 @@ class _WideLayout extends StatelessWidget {
     required this.onForgotPassword,
     required this.onGoogleSignIn,
     required this.googleLoading,
+    required this.googleService,
     this.usernameError,
     this.passwordError,
   });
@@ -196,6 +218,7 @@ class _WideLayout extends StatelessWidget {
                       onForgotPassword: onForgotPassword,
                       onGoogleSignIn: onGoogleSignIn,
                       googleLoading: googleLoading,
+                      googleService: googleService,
                       usernameError: usernameError,
                       passwordError: passwordError,
                     ),
@@ -221,6 +244,7 @@ class _NarrowLayout extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final VoidCallback onGoogleSignIn;
   final bool googleLoading;
+  final GoogleAuthService googleService;
   final String? usernameError;
   final String? passwordError;
 
@@ -233,6 +257,7 @@ class _NarrowLayout extends StatelessWidget {
     required this.onForgotPassword,
     required this.onGoogleSignIn,
     required this.googleLoading,
+    required this.googleService,
     this.usernameError,
     this.passwordError,
   });
@@ -269,6 +294,7 @@ class _NarrowLayout extends StatelessWidget {
                 onForgotPassword: onForgotPassword,
                 onGoogleSignIn: onGoogleSignIn,
                 googleLoading: googleLoading,
+                googleService: googleService,
                 usernameError: usernameError,
                 passwordError: passwordError,
               ),
@@ -291,6 +317,7 @@ class _FormContent extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final VoidCallback onGoogleSignIn;
   final bool googleLoading;
+  final GoogleAuthService googleService;
   final String? usernameError;
   final String? passwordError;
 
@@ -303,6 +330,7 @@ class _FormContent extends StatelessWidget {
     required this.onForgotPassword,
     required this.onGoogleSignIn,
     required this.googleLoading,
+    required this.googleService,
     this.usernameError,
     this.passwordError,
   });
@@ -396,26 +424,10 @@ class _FormContent extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppDimensions.spaceMd),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: googleLoading || isLoading ? null : onGoogleSignIn,
-              icon: googleLoading
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : SvgPicture.asset(
-                      'assets/images/google-logo.svg',
-                      width: 18,
-                      height: 18,
-                    ),
-              label: const Text('Continuar con Google'),
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
+          GoogleSignInButton(
+            service: googleService,
+            busy: googleLoading,
+            onPressed: onGoogleSignIn,
           ),
         ],
       ],
