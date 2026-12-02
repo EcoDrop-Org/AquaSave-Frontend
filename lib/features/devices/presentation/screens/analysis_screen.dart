@@ -26,6 +26,8 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
 
   AnalyticsModel? _analytics;
   List<IrrigationEventModel> _events = const [];
+  ConsumptionReport? _consumption;
+  SkippedReport? _skipped;
   String? _fetchedDeviceId;
 
   // Trae del backend los KPIs reales (litros, riegos, duracion) y los
@@ -36,16 +38,34 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     try {
       final analytics = await remote.getAnalytics(deviceId);
       final events = await remote.getEvents(deviceId);
+      // Consumo y omitidos son complementarios: si fallan, el resto de la
+      // pantalla sigue sirviendo, asi que no tumban el fetch principal.
+      ConsumptionReport? consumption;
+      SkippedReport? skipped;
+      try {
+        consumption = await remote.getConsumption(deviceId, days: 7);
+      } catch (_) {
+        consumption = null;
+      }
+      try {
+        skipped = await remote.getSkipped(deviceId);
+      } catch (_) {
+        skipped = null;
+      }
       if (!mounted || _fetchedDeviceId != deviceId) return;
       setState(() {
         _analytics = analytics;
         _events = events;
+        _consumption = consumption;
+        _skipped = skipped;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _analytics = null;
         _events = const [];
+        _consumption = null;
+        _skipped = null;
       });
     }
   }
@@ -269,6 +289,15 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
                               );
                             },
                           ),
+                          if (_consumption != null) ...[
+                            const SizedBox(height: AppDimensions.spaceMd),
+                            _ConsumptionCard(report: _consumption!),
+                          ],
+                          if (_skipped != null &&
+                              _skipped!.groups.isNotEmpty) ...[
+                            const SizedBox(height: AppDimensions.spaceMd),
+                            _SkippedCard(report: _skipped!),
+                          ],
                         ],
                       ),
                     ),
@@ -1351,4 +1380,196 @@ class _RetentionDiagnostic {
     required this.score,
     required this.color,
   });
+}
+
+/// Consumo del periodo y comparacion con el anterior (US11, US25, US26).
+///
+/// Siempre dice si la cifra es estimada o no se pudo calcular: un numero
+/// sin ese contexto haria creer que el consumo esta medido con caudalimetro.
+class _ConsumptionCard extends StatelessWidget {
+  final ConsumptionReport report;
+
+  const _ConsumptionCard({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final saved = (report.deltaLiters ?? 0) <= 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.water_drop_outlined, color: cs.primary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Consumo de los ultimos ${report.periodDays} dias',
+                  style: tt.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (report.isAvailable)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${report.liters!.toStringAsFixed(1)} L',
+                  style: tt.headlineMedium?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    report.method == 'measured' ? 'medido' : 'estimado',
+                    style: tt.labelSmall?.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Text(
+              'Sin dato de consumo',
+              style: tt.titleMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          const SizedBox(height: 6),
+          Text(
+            report.explanation,
+            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          if (report.hasBaseline) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: (saved ? cs.primary : cs.tertiary).withValues(
+                  alpha: 0.10,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    saved
+                        ? Icons.trending_down_rounded
+                        : Icons.trending_up_rounded,
+                    size: 18,
+                    color: saved ? cs.primary : cs.tertiary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      report.baselineExplanation,
+                      style: tt.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (report.baselineExplanation.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              report.baselineExplanation,
+              style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Ciclos de riego que no se ejecutaron, agrupados por motivo (US23).
+class _SkippedCard extends StatelessWidget {
+  final SkippedReport report;
+
+  const _SkippedCard({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.event_busy_rounded, color: cs.tertiary, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Riegos que no se hicieron', style: tt.titleSmall),
+              ),
+              Text(
+                '${report.skipped.length} de '
+                '${report.skipped.length + report.executed}',
+                style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Omitir un ciclo no lo recupera despues: el siguiente horario se '
+            'evalua de cero.',
+            style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          ...report.groups.map(
+            (group) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.tertiary.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${group.count}x',
+                      style: tt.labelSmall?.copyWith(
+                        color: cs.tertiary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(group.reason, style: tt.bodySmall)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
