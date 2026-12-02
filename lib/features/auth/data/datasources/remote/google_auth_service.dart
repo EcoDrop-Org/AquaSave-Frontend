@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../../../core/constants/app_constants.dart';
@@ -18,10 +19,20 @@ class GoogleAuthService {
   bool get supportsOwnButton =>
       GoogleSignIn.instance.supportsAuthenticate();
 
+  /// En Android el cliente es el de Android y el backend sigue siendo el
+  /// web; en web el mismo ID hace de ambos.
+  static String? get _platformClientId {
+    if (kIsWeb) return AppConstants.googleClientId;
+    final android = AppConstants.googleAndroidClientId;
+    return android.isEmpty ? null : android;
+  }
+
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
     await GoogleSignIn.instance.initialize(
-      clientId: AppConstants.googleClientId,
+      clientId: _platformClientId,
+      // Siempre el web: es el `aud` que el backend exige en el id_token.
+      // Pasar aqui el de Android haria que el backend lo rechazara.
       serverClientId: AppConstants.googleClientId,
     );
     _initialized = true;
