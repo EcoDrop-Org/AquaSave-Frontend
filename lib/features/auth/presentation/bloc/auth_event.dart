@@ -21,6 +21,17 @@ class LoginRequested extends AuthEvent {
   List<Object> get props => [username, password];
 }
 
+/// US03: inicio con Google. El id_token ya lo obtuvo la pantalla, porque
+/// el flujo nativo necesita un BuildContext que el bloc no tiene.
+class GoogleLoginRequested extends AuthEvent {
+  final String idToken;
+
+  const GoogleLoginRequested(this.idToken);
+
+  @override
+  List<Object> get props => [idToken];
+}
+
 class RegisterRequested extends AuthEvent {
   final String username;
   final String email;

@@ -22,6 +22,13 @@ class AppConstants {
     'API_BASE_URL',
     defaultValue: 'https://aquasave-backend.onrender.com',
   );
+  /// ID de cliente OAuth de Google (US03). Se pasa en el build:
+  /// --dart-define=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+  /// Vacio = el boton de Google no se muestra.
+  static const String googleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+  );
+
   static const String authTokenKey = 'auth_token';
   static const String authExpiresAtKey = 'auth_expires_at';
 

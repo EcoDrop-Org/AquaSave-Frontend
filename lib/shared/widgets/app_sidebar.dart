@@ -11,7 +11,9 @@ enum SidebarItem {
   devices,
   assistant,
   analysis,
+  alerts,
   history,
+  plans,
   profile,
   settings,
 }
@@ -43,10 +45,22 @@ class AppSidebar extends StatelessWidget {
       'navAnalysis',
     ),
     (
+      SidebarItem.alerts,
+      Icons.notifications_rounded,
+      Icons.notifications_outlined,
+      'navAlerts',
+    ),
+    (
       SidebarItem.history,
       Icons.description_rounded,
       Icons.description_outlined,
       'navHistory',
+    ),
+    (
+      SidebarItem.plans,
+      Icons.workspace_premium_rounded,
+      Icons.workspace_premium_outlined,
+      'navPlans',
     ),
     (
       SidebarItem.profile,

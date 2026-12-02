@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../shared/widgets/auth_top_bar.dart';
+import '../../data/datasources/remote/google_auth_service.dart';
 import '../bloc/auth_bloc.dart';
 import '../widgets/auth_link_row.dart';
 import '../widgets/auth_panel.dart';
@@ -17,11 +19,13 @@ import '../widgets/auth_underline_field.dart';
 class LoginScreen extends StatefulWidget {
   final VoidCallback onGoToRegister;
   final VoidCallback onLoginSuccess;
+  final VoidCallback onForgotPassword;
 
   const LoginScreen({
     super.key,
     required this.onGoToRegister,
     required this.onLoginSuccess,
+    required this.onForgotPassword,
   });
 
   @override
@@ -31,8 +35,10 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _usernameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _google = GoogleAuthService();
   String? _usernameError;
   String? _passwordError;
+  bool _googleLoading = false;
 
   @override
   void dispose() {
@@ -56,6 +62,25 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<AuthBloc>().add(
       LoginRequested(username: username, password: password),
     );
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() => _googleLoading = true);
+    try {
+      final idToken = await _google.obtainIdToken();
+      if (!mounted) return;
+      context.read<AuthBloc>().add(GoogleLoginRequested(idToken));
+    } catch (err) {
+      if (!mounted) return;
+      final message = err is ServerException
+          ? err.message
+          : 'No se pudo abrir el inicio con Google.';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _googleLoading = false);
+    }
   }
 
   @override
@@ -84,6 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       isLoading: isLoading,
                       onSubmit: _submit,
                       onGoToRegister: widget.onGoToRegister,
+                      onForgotPassword: widget.onForgotPassword,
+                      onGoogleSignIn: _signInWithGoogle,
+                      googleLoading: _googleLoading,
                       usernameError: _usernameError,
                       passwordError: _passwordError,
                     )
@@ -93,6 +121,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       isLoading: isLoading,
                       onSubmit: _submit,
                       onGoToRegister: widget.onGoToRegister,
+                      onForgotPassword: widget.onForgotPassword,
+                      onGoogleSignIn: _signInWithGoogle,
+                      googleLoading: _googleLoading,
                       usernameError: _usernameError,
                       passwordError: _passwordError,
                     );
@@ -118,6 +149,9 @@ class _WideLayout extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onSubmit;
   final VoidCallback onGoToRegister;
+  final VoidCallback onForgotPassword;
+  final VoidCallback onGoogleSignIn;
+  final bool googleLoading;
   final String? usernameError;
   final String? passwordError;
 
@@ -127,6 +161,9 @@ class _WideLayout extends StatelessWidget {
     required this.isLoading,
     required this.onSubmit,
     required this.onGoToRegister,
+    required this.onForgotPassword,
+    required this.onGoogleSignIn,
+    required this.googleLoading,
     this.usernameError,
     this.passwordError,
   });
@@ -155,6 +192,9 @@ class _WideLayout extends StatelessWidget {
                       isLoading: isLoading,
                       onSubmit: onSubmit,
                       onGoToRegister: onGoToRegister,
+                      onForgotPassword: onForgotPassword,
+                      onGoogleSignIn: onGoogleSignIn,
+                      googleLoading: googleLoading,
                       usernameError: usernameError,
                       passwordError: passwordError,
                     ),
@@ -177,6 +217,9 @@ class _NarrowLayout extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onSubmit;
   final VoidCallback onGoToRegister;
+  final VoidCallback onForgotPassword;
+  final VoidCallback onGoogleSignIn;
+  final bool googleLoading;
   final String? usernameError;
   final String? passwordError;
 
@@ -186,6 +229,9 @@ class _NarrowLayout extends StatelessWidget {
     required this.isLoading,
     required this.onSubmit,
     required this.onGoToRegister,
+    required this.onForgotPassword,
+    required this.onGoogleSignIn,
+    required this.googleLoading,
     this.usernameError,
     this.passwordError,
   });
@@ -219,6 +265,9 @@ class _NarrowLayout extends StatelessWidget {
                 isLoading: isLoading,
                 onSubmit: onSubmit,
                 onGoToRegister: onGoToRegister,
+                onForgotPassword: onForgotPassword,
+                onGoogleSignIn: onGoogleSignIn,
+                googleLoading: googleLoading,
                 usernameError: usernameError,
                 passwordError: passwordError,
               ),
@@ -238,6 +287,9 @@ class _FormContent extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onSubmit;
   final VoidCallback onGoToRegister;
+  final VoidCallback onForgotPassword;
+  final VoidCallback onGoogleSignIn;
+  final bool googleLoading;
   final String? usernameError;
   final String? passwordError;
 
@@ -247,6 +299,9 @@ class _FormContent extends StatelessWidget {
     required this.isLoading,
     required this.onSubmit,
     required this.onGoToRegister,
+    required this.onForgotPassword,
+    required this.onGoogleSignIn,
+    required this.googleLoading,
     this.usernameError,
     this.passwordError,
   });
@@ -254,6 +309,8 @@ class _FormContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,6 +351,18 @@ class _FormContent extends StatelessWidget {
         ),
         const SizedBox(height: AppDimensions.spaceXs),
         Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: onForgotPassword,
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text('Olvide mi contrasena', style: tt.labelLarge),
+          ),
+        ),
+        Align(
           alignment: Alignment.centerRight,
           child: AuthLinkRow(
             prefixText: l10n.t('noAccount'),
@@ -307,6 +376,43 @@ class _FormContent extends StatelessWidget {
           onPressed: onSubmit,
           isLoading: isLoading,
         ),
+        // US03: solo si la app se compilo con el client ID de Google.
+        if (GoogleAuthService.isConfigured) ...[
+          const SizedBox(height: AppDimensions.spaceMd),
+          Row(
+            children: [
+              Expanded(child: Divider(color: cs.outlineVariant)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'o',
+                  style: tt.labelMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: cs.outlineVariant)),
+            ],
+          ),
+          const SizedBox(height: AppDimensions.spaceMd),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: googleLoading || isLoading ? null : onGoogleSignIn,
+              icon: googleLoading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.account_circle_outlined, size: 20),
+              label: const Text('Continuar con Google'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

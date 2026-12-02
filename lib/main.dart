@@ -45,6 +45,13 @@ import 'features/assistant/presentation/cubit/assistant_cubit.dart';
 import 'features/assistant/presentation/screens/assistant_screen.dart';
 import 'features/assistant/presentation/widgets/assistant_bubble.dart';
 import 'features/assistant/presentation/widgets/kawaii_cactus.dart';
+import 'features/auth/presentation/screens/forgot_password_screen.dart';
+import 'features/alerts/data/datasources/remote/alerts_datasource.dart';
+import 'features/alerts/presentation/cubit/alerts_cubit.dart';
+import 'features/alerts/presentation/screens/alerts_screen.dart';
+import 'features/plans/data/datasources/remote/plans_datasource.dart';
+import 'features/plans/presentation/cubit/plans_cubit.dart';
+import 'features/plans/presentation/screens/plans_screen.dart';
 import 'shared/widgets/app_sidebar.dart';
 
 // Controlado por AppConstants.useMockData (--dart-define=USE_MOCK=true).
@@ -122,6 +129,16 @@ class AquaSaveApp extends StatelessWidget {
         BlocProvider<IrrigationSettingsCubit>(
           create: (_) => IrrigationSettingsCubit(),
         ),
+        BlocProvider<AlertsCubit>(
+          create: (_) => AlertsCubit(
+            remote: HttpAlertsDataSource(client: http.Client()),
+          ),
+        ),
+        BlocProvider<PlansCubit>(
+          create: (_) => PlansCubit(
+            remote: HttpPlansDataSource(client: http.Client()),
+          ),
+        ),
         BlocProvider<NavCubit>(create: (_) => NavCubit()),
       ],
       child: BlocBuilder<LocaleCubit, Locale>(
@@ -171,7 +188,9 @@ class _AppRouterState extends State<_AppRouter> {
     AppTab.devices => _AppScreen.devices,
     AppTab.assistant => _AppScreen.assistant,
     AppTab.analysis => _AppScreen.analysis,
+    AppTab.alerts => _AppScreen.alerts,
     AppTab.history => _AppScreen.history,
+    AppTab.plans => _AppScreen.plans,
     AppTab.profile => _AppScreen.profile,
     AppTab.settings => _AppScreen.settings,
   };
@@ -186,8 +205,12 @@ class _AppRouterState extends State<_AppRouter> {
         _goTo(_AppScreen.assistant);
       case SidebarItem.analysis:
         _goTo(_AppScreen.analysis);
+      case SidebarItem.alerts:
+        _goTo(_AppScreen.alerts);
       case SidebarItem.history:
         _goTo(_AppScreen.history);
+      case SidebarItem.plans:
+        _goTo(_AppScreen.plans);
       case SidebarItem.profile:
         _goTo(_AppScreen.profile);
       case SidebarItem.settings:
@@ -200,7 +223,9 @@ class _AppRouterState extends State<_AppRouter> {
     _AppScreen.devices => SidebarItem.devices,
     _AppScreen.assistant => SidebarItem.assistant,
     _AppScreen.analysis => SidebarItem.analysis,
+    _AppScreen.alerts => SidebarItem.alerts,
     _AppScreen.history => SidebarItem.history,
+    _AppScreen.plans => SidebarItem.plans,
     _AppScreen.profile => SidebarItem.profile,
     _AppScreen.settings => SidebarItem.settings,
   };
@@ -210,7 +235,9 @@ class _AppRouterState extends State<_AppRouter> {
     _AppScreen.devices => const DevicesScreen(),
     _AppScreen.assistant => const AssistantScreen(),
     _AppScreen.analysis => const AnalysisScreen(),
+    _AppScreen.alerts => const AlertsScreen(),
     _AppScreen.history => const HistoryScreen(),
+    _AppScreen.plans => const PlansScreen(),
     _AppScreen.profile => const UserProfileScreen(),
     _AppScreen.settings => const SettingsScreen(),
   };
@@ -265,11 +292,18 @@ class _AppRouterState extends State<_AppRouter> {
                 onGoToRegister: () =>
                     setState(() => _authScreen = _AuthScreen.register),
                 onLoginSuccess: () {},
+                onForgotPassword: () => setState(
+                  () => _authScreen = _AuthScreen.forgotPassword,
+                ),
               ),
               _AuthScreen.register => RegisterScreen(
                 onGoToLogin: () =>
                     setState(() => _authScreen = _AuthScreen.login),
                 onRegisterSuccess: () {},
+              ),
+              _AuthScreen.forgotPassword => ForgotPasswordScreen(
+                onBackToLogin: () =>
+                    setState(() => _authScreen = _AuthScreen.login),
               ),
             };
           }
@@ -359,14 +393,16 @@ class _AppRouterState extends State<_AppRouter> {
   }
 }
 
-enum _AuthScreen { login, register }
+enum _AuthScreen { login, register, forgotPassword }
 
 enum _AppScreen {
   home,
   devices,
   assistant,
   analysis,
+  alerts,
   history,
+  plans,
   profile,
   settings,
 }

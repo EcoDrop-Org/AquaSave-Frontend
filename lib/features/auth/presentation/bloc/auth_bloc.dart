@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../data/datasources/remote/auth_remote_datasource.dart';
 import '../../data/models/user_model.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/usecases/login_usecase.dart';
@@ -21,6 +23,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     : super(const AuthInitial()) {
     on<AppStarted>(_onAppStarted);
     on<LoginRequested>(_onLoginRequested);
+    on<GoogleLoginRequested>(_onGoogleLoginRequested);
     on<RegisterRequested>(_onRegisterRequested);
     on<LogoutRequested>(_onLogoutRequested);
     on<UserUpdated>(_onUserUpdated);
@@ -88,6 +91,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       (failure) => emit(AuthFailureState(failure.message)),
       (data) => emit(AuthAuthenticated(user: data.user, token: data.token)),
     );
+  }
+
+  Future<void> _onGoogleLoginRequested(
+    GoogleLoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(const AuthLoading());
+    try {
+      final data = await AuthRemoteDataSourceImpl().loginWithGoogle(
+        event.idToken,
+      );
+      emit(AuthAuthenticated(user: data.user, token: data.token));
+    } on AuthException catch (err) {
+      emit(AuthFailureState(err.message));
+    } on ServerException catch (err) {
+      emit(AuthFailureState(err.message));
+    } catch (_) {
+      emit(
+        const AuthFailureState('No se pudo iniciar sesion con Google.'),
+      );
+    }
   }
 
   Future<void> _onRegisterRequested(
