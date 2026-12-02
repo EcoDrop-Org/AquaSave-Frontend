@@ -27,6 +27,10 @@ class GoogleAuthService {
     return android.isEmpty ? null : android;
   }
 
+  /// Publico: en web el boton de Google debe renderizarse DESPUES de
+  /// initialize(), asi que la pantalla necesita poder esperarlo.
+  Future<void> ensureInitialized() => _ensureInitialized();
+
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
     await GoogleSignIn.instance.initialize(
