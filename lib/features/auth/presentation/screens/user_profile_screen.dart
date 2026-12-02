@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -61,7 +62,12 @@ class _ProfileContent extends StatelessWidget {
                     children: [
                       ProfileDataCard(user: user),
                       const SizedBox(height: AppDimensions.spaceMd),
-                      _PasswordCard(),
+                      // Una cuenta de Google no tiene contrasena propia, asi
+                      // que pedir la "actual" no llevaria a ninguna parte.
+                      if (user.hasPassword == true)
+                        _PasswordCard()
+                      else
+                        const _GoogleAccountNotice(),
                       // Los ajustes de notificaciones viven ahora en la
                       // pestana de Configuracion.
                     ],
@@ -659,6 +665,68 @@ class _SettingsCard extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+/// Aviso para cuentas creadas con Google (US03).
+///
+/// Sustituye a la tarjeta de cambiar contrasena: esas cuentas no tienen
+/// una, y mostrar el formulario solo llevaria a un error al enviarlo.
+class _GoogleAccountNotice extends StatelessWidget {
+  const _GoogleAccountNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return _SettingsCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Center(
+              child: SvgPicture.asset(
+                'assets/images/google-logo.svg',
+                width: 20,
+                height: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Inicias sesion con Google',
+                  style: tt.titleMedium?.copyWith(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tu cuenta no usa contrasena en AquaSave, asi que no hay '
+                  'ninguna que cambiar aqui. Si quieres cambiar la de tu '
+                  'cuenta de Google, hazlo desde tu cuenta de Google.',
+                  style: tt.bodySmall?.copyWith(
+                    color: cs.onSurface.withValues(alpha: 0.66),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

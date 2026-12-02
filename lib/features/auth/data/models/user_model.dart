@@ -8,6 +8,7 @@ class UserModel extends User {
     super.phone,
     super.avatarUrl,
     super.userType,
+    super.hasPassword,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {

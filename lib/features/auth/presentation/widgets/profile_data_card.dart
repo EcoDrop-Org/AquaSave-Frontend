@@ -27,6 +27,9 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _emailCtrl;
   late final TextEditingController _userTypeCtrl;
+
+  /// Tipo de usuario elegido. 'principiante' o 'experto'.
+  String? _profileType;
   bool _saving = false;
 
   @override
@@ -49,6 +52,11 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
   /// Nombre legible del segmento. Las cuentas antiguas guardan la
   /// segmentacion geografica anterior; UserSegment.fromApi las mapea para que
   /// el perfil nunca quede vacio.
+  /// Normaliza lo que venga del backend a uno de los dos valores validos.
+  /// Perfiles antiguos ('horticultor-urbano') caen en principiante.
+  static String _rawUserType(String? raw) =>
+      raw?.trim() == 'experto' ? 'experto' : 'principiante';
+
   static String _readableUserType(BuildContext context, String? raw) {
     if (raw == null || raw.trim().isEmpty) return '';
     final l10n = AppLocalizations.of(context);
@@ -87,6 +95,7 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
       phone: publicUser['phone'] as String?,
       avatarUrl: publicUser['avatarUrl'] as String?,
       userType: profile['profileType'] as String?,
+      hasPassword: publicUser['hasPassword'] as bool? ?? true,
     );
   }
 
@@ -97,7 +106,10 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
 
     setState(() => _saving = true);
     try {
-      final user = await _patchMe({'fullName': _nameCtrl.text.trim()});
+      final user = await _patchMe({
+        'fullName': _nameCtrl.text.trim(),
+        if (_profileType != null) 'profileType': _profileType,
+      });
 
       if (!mounted) return;
       if (user != null) {
@@ -138,6 +150,7 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stacked = constraints.maxWidth < 720;
+          _profileType ??= _rawUserType(widget.user.userType);
           _userTypeCtrl.text = _readableUserType(
             context,
             widget.user.userType,
@@ -146,6 +159,9 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
             nameCtrl: _nameCtrl,
             emailCtrl: _emailCtrl,
             userTypeCtrl: _userTypeCtrl,
+            profileType: _profileType,
+            onProfileTypeChanged: (value) =>
+                setState(() => _profileType = value),
           );
 
           return Column(
@@ -227,11 +243,15 @@ class _ProfileFields extends StatelessWidget {
   final TextEditingController nameCtrl;
   final TextEditingController emailCtrl;
   final TextEditingController userTypeCtrl;
+  final String? profileType;
+  final ValueChanged<String?> onProfileTypeChanged;
 
   const _ProfileFields({
     required this.nameCtrl,
     required this.emailCtrl,
     required this.userTypeCtrl,
+    required this.profileType,
+    required this.onProfileTypeChanged,
   });
 
   @override
@@ -254,11 +274,11 @@ class _ProfileFields extends StatelessWidget {
             keyboardType: TextInputType.emailAddress,
             readOnly: true,
           ),
-          _EditableProfileField(
-            label: l10n.t('userType'),
-            controller: userTypeCtrl,
-            icon: Icons.badge_outlined,
-            readOnly: true,
+          // Editable: quien entra con Google nunca elige perfil al
+          // registrarse y queda como principiante.
+          _ProfileTypeField(
+            value: profileType,
+            onChanged: onProfileTypeChanged,
           ),
         ];
 
@@ -373,6 +393,75 @@ class _EditableProfileField extends StatelessWidget {
               horizontal: 14,
               vertical: 13,
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Selector del tipo de usuario (principiante / experto).
+///
+/// Es editable porque quien entra con Google nunca lo elige: la cuenta se
+/// crea como principiante y este es el unico sitio donde corregirlo.
+class _ProfileTypeField extends StatelessWidget {
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  const _ProfileTypeField({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final l10n = AppLocalizations.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.t('userType').toUpperCase(),
+          style: tt.labelSmall?.copyWith(
+            color: cs.onSurface.withValues(alpha: 0.62),
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.6,
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          initialValue: value ?? 'principiante',
+          isExpanded: true,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.badge_outlined),
+            filled: true,
+            fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 4,
+            ),
+          ),
+          items: [
+            DropdownMenuItem(
+              value: 'principiante',
+              child: Text(l10n.t(UserSegment.fromApi('principiante').labelKey)),
+            ),
+            DropdownMenuItem(
+              value: 'experto',
+              child: Text(l10n.t(UserSegment.fromApi('experto').labelKey)),
+            ),
+          ],
+          onChanged: onChanged,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Cambia como te explicamos los cuidados: el experto ve ademas los '
+          'datos que respaldan cada recomendacion.',
+          style: tt.labelSmall?.copyWith(
+            color: cs.onSurface.withValues(alpha: 0.55),
           ),
         ),
       ],

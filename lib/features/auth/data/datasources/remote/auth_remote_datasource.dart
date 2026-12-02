@@ -218,6 +218,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       phone: json['phone'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
       userType: profile['profileType'] as String?,
+      // Las cuentas de Google llegan sin contrasena. Si el backend no lo
+      // dice, se asume que si tiene: es lo seguro, solo oculta una opcion.
+      hasPassword: json['hasPassword'] as bool? ?? true,
     );
   }
 

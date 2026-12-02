@@ -72,6 +72,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         phone: publicUser['phone'] as String?,
         avatarUrl: publicUser['avatarUrl'] as String?,
         userType: profile['profileType'] as String?,
+        hasPassword: publicUser['hasPassword'] as bool? ?? true,
       );
       emit(AuthAuthenticated(user: user, token: token));
     } catch (_) {
