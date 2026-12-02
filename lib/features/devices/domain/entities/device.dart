@@ -39,6 +39,10 @@ class Device extends Equatable {
   // reactivarlo).
   final bool isActive;
 
+  // true si la planta recibe lluvia (US19): solo entonces el backend puede
+  // aplazar un riego por el pronóstico.
+  final bool rainExposed;
+
   const Device({
     required this.id,
     required this.name,
@@ -57,6 +61,7 @@ class Device extends Equatable {
     this.hasIrrigationDevice = false,
     this.locationByLocale,
     this.isActive = true,
+    this.rainExposed = false,
   });
 
 
@@ -87,6 +92,7 @@ class Device extends Equatable {
     bool? hasIrrigationDevice,
     Map<String, String>? locationByLocale,
     bool? isActive,
+    bool? rainExposed,
     bool clearCoordinates = false,
     bool clearDescription = false,
     bool clearLocationByLocale = false,
@@ -111,6 +117,7 @@ class Device extends Equatable {
           ? null
           : locationByLocale ?? this.locationByLocale,
       isActive: isActive ?? this.isActive,
+      rainExposed: rainExposed ?? this.rainExposed,
     );
   }
 
@@ -133,5 +140,6 @@ class Device extends Equatable {
     hasIrrigationDevice,
     locationByLocale,
     isActive,
+    rainExposed,
   ];
 }

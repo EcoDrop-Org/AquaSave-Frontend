@@ -7,6 +7,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../shared/widgets/app_header.dart';
+import '../../data/datasources/remote/devices_remote_datasource.dart';
 import '../../data/datasources/remote/irrigation_remote_datasource.dart';
 import '../bloc/devices_bloc.dart';
 
@@ -24,8 +25,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ? null
       : IrrigationRemoteDataSourceImpl();
 
+  final DevicesRemoteDataSourceImpl? _devicesRemote =
+      AppConstants.useMockData ? null : DevicesRemoteDataSourceImpl();
+
   bool _savingSettings = false;
   String? _loadedDeviceId;
+
+  /// US19: null mientras no se conoce el dispositivo activo.
+  bool? _rainExposed;
+  bool _savingRain = false;
 
   @override
   void initState() {
@@ -46,6 +54,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final deviceId = _activeDeviceId();
     if (deviceId == null) return;
     _loadedDeviceId = deviceId;
+
+    // La exposicion a la lluvia viene del dispositivo, no de settings.
+    final state = context.read<DevicesBloc>().state;
+    if (state is DevicesLoaded && state.devices.isNotEmpty) {
+      setState(() => _rainExposed = state.activeDevice.rainExposed);
+    }
+
     try {
       final settings = await _remote.getDeviceSettings(deviceId);
       if (!mounted) return;
@@ -96,6 +111,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
       messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _savingSettings = false);
+    }
+  }
+
+  Future<void> _setRainExposed(bool value) async {
+    final remote = _devicesRemote;
+    final deviceId = _loadedDeviceId ?? _activeDeviceId();
+    if (remote == null || deviceId == null) {
+      setState(() => _rainExposed = value);
+      return;
+    }
+
+    final previous = _rainExposed;
+    setState(() {
+      _rainExposed = value;
+      _savingRain = true;
+    });
+
+    try {
+      final saved = await remote.setRainExposed(deviceId, value);
+      if (!mounted) return;
+      setState(() {
+        _rainExposed = saved;
+        _savingRain = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      // Se revierte: dejarlo encendido haria creer que el riego puede
+      // aplazarse por lluvia cuando el backend no lo sabe.
+      setState(() {
+        _rainExposed = previous;
+        _savingRain = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar la exposicion a la lluvia.'),
+        ),
+      );
     }
   }
 
@@ -178,6 +230,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: l10n.t('notifications'),
                         icon: Icons.notifications_active_outlined,
                         child: const _NotificationsToggle(),
+                      ),
+                      const SizedBox(height: AppDimensions.spaceMd),
+                      _SettingsCard(
+                        title: 'Lluvia',
+                        icon: Icons.water_drop_outlined,
+                        child: _RainExposureToggle(
+                          value: _rainExposed ?? false,
+                          saving: _savingRain,
+                          onChanged: _setRainExposed,
+                        ),
                       ),
                       const SizedBox(height: AppDimensions.spaceMd),
                       _SettingsCard(
@@ -750,6 +812,67 @@ class _TimeDigitsInputFormatter extends TextInputFormatter {
     return TextEditingValue(
       text: out,
       selection: TextSelection.collapsed(offset: out.length),
+    );
+  }
+}
+
+/// US19: declara si la planta recibe lluvia.
+///
+/// Solo con esto activado el backend aplaza un riego por el pronostico. Una
+/// planta bajo techo nunca debe aplazarse, por mucha lluvia que anuncien.
+class _RainExposureToggle extends StatelessWidget {
+  final bool value;
+  final bool saving;
+  final ValueChanged<bool> onChanged;
+
+  const _RainExposureToggle({
+    required this.value,
+    required this.saving,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Mi planta esta a la intemperie y le llueve',
+                style: tt.bodySmall?.copyWith(
+                  color: cs.onSurface.withValues(alpha: 0.62),
+                  height: 1.35,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (saving)
+              const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            Switch(value: value, onChanged: saving ? null : onChanged),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value
+              ? 'Si se pronostica lluvia suficiente, el riego programado se '
+                    'aplaza hasta 12 horas y te lo avisamos.'
+              : 'El riego programado no se aplaza por lluvia. Activalo solo '
+                    'si la planta esta afuera.',
+          style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

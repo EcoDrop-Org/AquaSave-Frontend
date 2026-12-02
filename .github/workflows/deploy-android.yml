@@ -25,8 +25,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # En Android el clientId es el de Android y el serverClientId sigue
+      # siendo el web: es el `aud` que exige el backend al validar.
+      # Nota: el SHA-1 registrado en Google es el del keystore de debug de
+      # una maquina concreta, asi que el login con Google no funcionara en
+      # este APK de release hasta registrar tambien su huella.
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }} --dart-define=GOOGLE_ANDROID_CLIENT_ID=${{ secrets.GOOGLE_ANDROID_CLIENT_ID }} --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
 
       - name: Upload to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1

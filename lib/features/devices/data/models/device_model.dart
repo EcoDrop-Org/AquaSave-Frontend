@@ -19,6 +19,7 @@ class DeviceModel extends Device {
     super.hasIrrigationDevice,
     super.locationByLocale,
     super.isActive,
+    super.rainExposed,
   });
 
   factory DeviceModel.fromJson(Map<String, dynamic> json) {

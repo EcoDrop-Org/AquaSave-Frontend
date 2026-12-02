@@ -16,6 +16,19 @@ abstract class AuthRemoteDataSource {
   });
 
   // TODO: POST /api/auth/register — body: {username, email, password}
+  /// US03: canjea el id_token de Google por una sesion de AquaSave.
+  Future<({UserModel user, String token})> loginWithGoogle(String idToken);
+
+  /// US04: pide un token de recuperacion. Devuelve el token cuando el
+  /// backend no tiene servicio de correo configurado.
+  Future<String?> requestPasswordReset(String email);
+
+  /// US04: consume el token y deja la contrasena nueva.
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  });
+
   Future<({UserModel user, String token})> register({
     required String username,
     required String email,
@@ -92,6 +105,75 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   // POST con timeout. El backend en Render free puede tardar en "despertar";
   // sin timeout la peticion se colgaria indefinidamente (spinner infinito).
+  @override
+  Future<({UserModel user, String token})> loginWithGoogle(
+    String idToken,
+  ) async {
+    final response = await _post(
+      '/api/auth/google',
+      json.encode({'idToken': idToken}),
+    );
+
+    final body = _decodeBody(response.body);
+    // 201 cuando Google creo la cuenta en este mismo inicio.
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      _throwApiException(
+        response.statusCode,
+        body,
+        'No se pudo iniciar sesion con Google',
+      );
+    }
+
+    final token = body['token'] as String;
+    await _saveSession(token: token, expiresAt: body['expiresAt'] as String?);
+
+    return (
+      user: _userFromPublicUser(body['user'] as Map<String, dynamic>),
+      token: token,
+    );
+  }
+
+  @override
+  Future<String?> requestPasswordReset(String email) async {
+    final response = await _post(
+      '/api/auth/forgot-password',
+      json.encode({'email': email}),
+    );
+
+    final body = _decodeBody(response.body);
+    if (response.statusCode != 200) {
+      _throwApiException(
+        response.statusCode,
+        body,
+        'No se pudo iniciar la recuperacion',
+      );
+    }
+
+    // El backend responde lo mismo exista o no el correo, para no revelar
+    // que cuentas estan registradas. El token solo viene si existe.
+    final token = body['token'];
+    return token is String && token.isNotEmpty ? token : null;
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final response = await _post(
+      '/api/auth/reset-password',
+      json.encode({'token': token, 'newPassword': newPassword}),
+    );
+
+    if (response.statusCode != 200) {
+      _throwApiException(
+        response.statusCode,
+        _decodeBody(response.body),
+        'No se pudo cambiar la contrasena',
+      );
+    }
+  }
+
   Future<http.Response> _post(String path, String body) async {
     try {
       return await client

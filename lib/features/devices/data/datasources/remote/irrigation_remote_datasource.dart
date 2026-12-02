@@ -17,6 +17,20 @@ abstract class IrrigationRemoteDataSource {
 
   Future<AnalyticsModel> getAnalytics(String? deviceId);
 
+  /// US25 + US26: consumo del periodo y comparacion con el anterior.
+  Future<ConsumptionReport> getConsumption(String deviceId, {int days});
+
+  /// US23: ciclos omitidos agrupados por motivo.
+  Future<SkippedReport> getSkipped(String deviceId);
+
+  /// US35: acepta o descarta la recomendacion vigente.
+  Future<void> decideRecommendation(
+    String deviceId, {
+    required bool accepted,
+    required String recommendedLevel,
+    String? recommendationReason,
+  });
+
   Future<Map<String, dynamic>> getDeviceSettings(String deviceId);
 
   Future<Map<String, dynamic>> putDeviceSettings(
@@ -104,6 +118,71 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
       );
     }
     return AnalyticsModel.fromJson(body);
+  }
+
+  @override
+  Future<ConsumptionReport> getConsumption(
+    String deviceId, {
+    int days = 7,
+  }) async {
+    final response = await client.get(
+      _uri('/api/irrigation/devices/$deviceId/consumption?days=$days'),
+      headers: await _authHeaders(),
+    );
+
+    final body = _decodeBody(response.body);
+    if (response.statusCode != 200) {
+      throw ServerException(
+        _errorMessage(body, 'No se pudo cargar el consumo'),
+      );
+    }
+    return ConsumptionReport.fromJson(body);
+  }
+
+  @override
+  Future<SkippedReport> getSkipped(String deviceId) async {
+    final response = await client.get(
+      _uri('/api/irrigation/devices/$deviceId/skipped'),
+      headers: await _authHeaders(),
+    );
+
+    final body = _decodeBody(response.body);
+    if (response.statusCode != 200) {
+      throw ServerException(
+        _errorMessage(body, 'No se pudo cargar los ciclos omitidos'),
+      );
+    }
+    return SkippedReport.fromJson(body);
+  }
+
+  @override
+  Future<void> decideRecommendation(
+    String deviceId, {
+    required bool accepted,
+    required String recommendedLevel,
+    String? recommendationReason,
+  }) async {
+    final response = await client.post(
+      _uri('/api/irrigation/devices/$deviceId/recommendation/decision'),
+      headers: {
+        ...await _authHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: json.encode({
+        'action': accepted ? 'accepted' : 'dismissed',
+        'recommendedLevel': recommendedLevel,
+        'recommendationReason': ?recommendationReason,
+      }),
+    );
+
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw ServerException(
+        _errorMessage(
+          _decodeBody(response.body),
+          'No se pudo registrar tu decision',
+        ),
+      );
+    }
   }
 
   @override
@@ -345,3 +424,120 @@ class AnalyticsModel {
     );
   }
 }
+
+/// Consumo de agua de un periodo (US25, US26).
+///
+/// `method` distingue medido de estimado y de no disponible: el backend nunca
+/// reporta 0 L cuando en realidad no pudo calcularlo, y la UI debe decirlo
+/// igual en lugar de mostrar un cero enganoso.
+class ConsumptionReport {
+  final int periodDays;
+  final double? liters;
+  final String method;
+  final String explanation;
+
+  /// Comparacion con el periodo anterior de igual duracion.
+  final double? baselineLiters;
+  final double? deltaLiters;
+  final double? deltaPct;
+  final String baselineExplanation;
+
+  const ConsumptionReport({
+    required this.periodDays,
+    required this.method,
+    required this.explanation,
+    required this.baselineExplanation,
+    this.liters,
+    this.baselineLiters,
+    this.deltaLiters,
+    this.deltaPct,
+  });
+
+  bool get isAvailable => method != 'unavailable' && liters != null;
+  bool get hasBaseline => baselineLiters != null && deltaLiters != null;
+
+  factory ConsumptionReport.fromJson(Map<String, dynamic> json) {
+    final consumption = json['consumption'] as Map<String, dynamic>? ?? const {};
+    final baseline = json['baseline'] as Map<String, dynamic>? ?? const {};
+
+    return ConsumptionReport(
+      periodDays: _asInt(json['periodDays']) ?? 7,
+      liters: _asDouble(consumption['liters']),
+      method: '${consumption['method'] ?? 'unavailable'}',
+      explanation: '${consumption['explanation'] ?? ''}',
+      baselineLiters: _asDouble(baseline['baselineLiters']),
+      deltaLiters: _asDouble(baseline['deltaLiters']),
+      deltaPct: _asDouble(baseline['deltaPct']),
+      baselineExplanation: '${baseline['explanation'] ?? ''}',
+    );
+  }
+}
+
+/// Un ciclo que no se ejecuto y por que (US23).
+class SkippedCycle {
+  final String id;
+  final DateTime at;
+  final String reason;
+
+  const SkippedCycle({
+    required this.id,
+    required this.at,
+    required this.reason,
+  });
+}
+
+/// Ciclos omitidos agrupados por motivo (US23).
+class SkippedReport {
+  final List<SkippedCycle> skipped;
+  final int executed;
+
+  /// Motivos ordenados por frecuencia, como los agrupa el backend.
+  final List<({String reason, int count})> groups;
+
+  const SkippedReport({
+    required this.skipped,
+    required this.executed,
+    required this.groups,
+  });
+
+  factory SkippedReport.fromJson(Map<String, dynamic> json) {
+    final rawSkipped = json['skipped'];
+    final rawGroups = json['groups'];
+
+    return SkippedReport(
+      executed: _asInt(json['executed']) ?? 0,
+      skipped: rawSkipped is List
+          ? rawSkipped
+                .whereType<Map<String, dynamic>>()
+                .map((event) {
+                  final at = DateTime.tryParse('${event['startedAt']}');
+                  if (at == null) return null;
+                  return SkippedCycle(
+                    id: '${event['id'] ?? ''}',
+                    at: at,
+                    reason: '${event['skipReason'] ?? 'Sin motivo registrado'}',
+                  );
+                })
+                .nonNulls
+                .toList()
+          : const [],
+      groups: rawGroups is List
+          ? rawGroups
+                .whereType<Map<String, dynamic>>()
+                .map(
+                  (group) => (
+                    reason: '${group['reason'] ?? ''}',
+                    count: _asInt(group['count']) ?? 0,
+                  ),
+                )
+                .toList()
+          : const [],
+    );
+  }
+}
+
+int? _asInt(Object? value) =>
+    value is num ? value.toInt() : int.tryParse('$value');
+
+double? _asDouble(Object? value) =>
+    value is num ? value.toDouble() : double.tryParse('$value');

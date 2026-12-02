@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../auth/presentation/bloc/user_segment_context.dart';
+import '../../../devices/data/datasources/remote/irrigation_remote_datasource.dart';
 import '../../domain/entities/plant_recommendation.dart';
 import '../cubit/recommendation_cubit.dart';
 
@@ -12,8 +14,70 @@ import '../cubit/recommendation_cubit.dart';
 /// Sustituye al cálculo que hacía la app sobre el clima: el backend combina
 /// humedad del suelo, los umbrales de la especie y el pronóstico. Al experto
 /// se le muestra además el motivo con los datos concretos.
-class PlantRecommendationCard extends StatelessWidget {
+class PlantRecommendationCard extends StatefulWidget {
   const PlantRecommendationCard({super.key});
+
+  @override
+  State<PlantRecommendationCard> createState() =>
+      _PlantRecommendationCardState();
+}
+
+class _PlantRecommendationCardState extends State<PlantRecommendationCard> {
+  final IrrigationRemoteDataSourceImpl? _remote = AppConstants.useMockData
+      ? null
+      : IrrigationRemoteDataSourceImpl();
+
+  bool _deciding = false;
+
+  /// Lo que el usuario decidió en esta sesión, para dejar de ofrecer los
+  /// botones sin esperar a que el backend recalcule la recomendación.
+  bool? _accepted;
+
+  /// US35: registra la decisión. Aceptar un nivel 'act' también abre el riego
+  /// en el backend, así que el aviso lo refleja.
+  Future<void> _decide(PlantRecommendation recommendation, bool accepted) async {
+    final remote = _remote;
+    if (remote == null) {
+      setState(() => _accepted = accepted);
+      return;
+    }
+
+    setState(() => _deciding = true);
+    final advice = recommendation.irrigation;
+
+    try {
+      await remote.decideRecommendation(
+        recommendation.deviceId,
+        accepted: accepted,
+        recommendedLevel: advice.level.name,
+        recommendationReason: advice.reason.isEmpty ? null : advice.reason,
+      );
+      if (!mounted) return;
+      setState(() {
+        _deciding = false;
+        _accepted = accepted;
+      });
+
+      final watered = accepted && advice.level == RecommendationLevel.act;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            watered
+                ? 'Listo, se inicio el riego de tu planta.'
+                : accepted
+                ? 'Anotado. Gracias por confirmar.'
+                : 'No te volveremos a sugerir esto por unas horas.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _deciding = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo registrar tu decision.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +149,64 @@ class PlantRecommendationCard extends StatelessWidget {
                           color: cs.onSurface.withValues(alpha: 0.55),
                         ),
                       ),
+                    ],
+                    // US35: aceptar o descartar. En nivel 'ok' no hay nada
+                    // que decidir, así que no se ofrecen los botones.
+                    if (advice.level != RecommendationLevel.ok) ...[
+                      const SizedBox(height: 12),
+                      if (_accepted != null)
+                        Row(
+                          children: [
+                            Icon(
+                              _accepted!
+                                  ? Icons.check_circle_rounded
+                                  : Icons.do_not_disturb_on_rounded,
+                              size: 16,
+                              color: cs.onSurface.withValues(alpha: 0.55),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _accepted!
+                                  ? 'Aceptaste esta recomendacion'
+                                  : 'Descartaste esta recomendacion',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onSurface.withValues(alpha: 0.55),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: _deciding
+                                  ? null
+                                  : () => _decide(state.recommendation, true),
+                              icon: _deciding
+                                  ? const SizedBox(
+                                      height: 14,
+                                      width: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.check_rounded, size: 18),
+                              label: Text(
+                                advice.level == RecommendationLevel.act
+                                    ? 'Regar ahora'
+                                    : 'De acuerdo',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _deciding
+                                  ? null
+                                  : () => _decide(state.recommendation, false),
+                              child: const Text('Ahora no'),
+                            ),
+                          ],
+                        ),
                     ],
                   ],
                 ),

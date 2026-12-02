@@ -20,8 +20,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Los dart-define deben ir aqui: se compilan DENTRO del bundle. Sin
+      # GOOGLE_CLIENT_ID el boton de Google no se muestra (US03), y sin
+      # API_BASE_URL la app apunta al backend por defecto.
+      # El client ID OAuth no es secreto (viaja al navegador en cada login),
+      # pero se guarda como secret para no fijarlo en el repo.
       - name: Build Web
-        run: flutter build web --release --base-href / --no-web-resources-cdn
+        run: |
+          flutter build web --release --base-href / --no-web-resources-cdn --dart-define=GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }} --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0

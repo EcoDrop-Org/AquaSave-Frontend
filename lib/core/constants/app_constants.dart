@@ -22,6 +22,23 @@ class AppConstants {
     'API_BASE_URL',
     defaultValue: 'https://aquasave-backend.onrender.com',
   );
+  /// ID de cliente OAuth WEB de Google (US03).
+  ///
+  /// Es el que valida el backend: el id_token debe venir con este valor en
+  /// su campo `aud`. En Android se pasa como serverClientId justamente para
+  /// que Google firme el token para el backend y no para la app.
+  /// --dart-define=GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com
+  /// Vacio = el boton de Google no se muestra.
+  static const String googleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+  );
+
+  /// ID de cliente OAuth de Android. Solo se usa al correr en Android; en
+  /// web se deja vacio y vale el de arriba.
+  static const String googleAndroidClientId = String.fromEnvironment(
+    'GOOGLE_ANDROID_CLIENT_ID',
+  );
+
   static const String authTokenKey = 'auth_token';
   static const String authExpiresAtKey = 'auth_expires_at';
 

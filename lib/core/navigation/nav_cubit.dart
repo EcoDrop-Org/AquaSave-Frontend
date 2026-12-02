@@ -6,7 +6,9 @@ enum AppTab {
   devices,
   assistant,
   analysis,
+  alerts,
   history,
+  plans,
   profile,
   settings,
 }

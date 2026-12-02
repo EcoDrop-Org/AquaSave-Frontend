@@ -36,6 +36,11 @@ abstract class DevicesRemoteDataSource {
     String? speciesId,
   });
 
+  // PATCH /api/devices/{deviceId} — solo la exposicion a la lluvia (US19).
+  // Va aparte de updateDevice porque es el unico campo que se edita desde
+  // Configuracion, sin tocar nombre, ubicacion ni especie.
+  Future<bool> setRainExposed(String deviceId, bool rainExposed);
+
   // DELETE /api/devices/{deviceId}
   Future<void> deleteDevice(String deviceId);
 
@@ -103,6 +108,30 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
       );
     }
     return _deviceFromBody(body);
+  }
+
+  @override
+  Future<bool> setRainExposed(String deviceId, bool rainExposed) async {
+    final response = await _send(
+      client.patch(
+        _uri('/api/devices/$deviceId'),
+        headers: await _authHeaders(json: true),
+        body: json.encode({'rainExposed': rainExposed}),
+      ),
+    );
+
+    final body = _decodeBody(response.body);
+    if (response.statusCode != 200) {
+      throw ServerException(
+        _errorMessage(body, 'No se pudo guardar la exposicion a la lluvia'),
+      );
+    }
+
+    final device = body['device'];
+    if (device is Map<String, dynamic> && device['rainExposed'] is bool) {
+      return device['rainExposed'] as bool;
+    }
+    return rainExposed;
   }
 
   @override
@@ -289,6 +318,7 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
       hasIrrigationDevice:
           json['hasIrrigationDevice'] as bool? ?? telemetry.isNotEmpty,
       isActive: json['isActive'] as bool? ?? true,
+      rainExposed: json['rainExposed'] as bool? ?? false,
     );
   }
 
