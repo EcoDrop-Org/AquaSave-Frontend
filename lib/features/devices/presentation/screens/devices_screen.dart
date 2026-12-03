@@ -55,9 +55,7 @@ class _DevicesContent extends StatelessWidget {
                       previous.lastError != current.lastError),
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text((state as DevicesLoaded).lastError!),
-                  ),
+                  SnackBar(content: Text((state as DevicesLoaded).lastError!)),
                 );
               },
               builder: (context, state) {
@@ -120,8 +118,9 @@ class _WideGrid extends StatelessWidget {
               device: device,
               isActive: _isActive(context, device),
               onEdit: () => _showDeviceDialog(context, device: device),
-              onSetActive: () =>
-                  context.read<DevicesBloc>().add(SelectActiveDevice(device.id)),
+              onSetActive: () => context.read<DevicesBloc>().add(
+                SelectActiveDevice(device.id),
+              ),
               onViewDetails: () => showDeviceDetailDialog(context, device),
             ),
           ),
@@ -159,8 +158,9 @@ class _NarrowList extends StatelessWidget {
               device: device,
               isActive: _isActive(context, device),
               onEdit: () => _showDeviceDialog(context, device: device),
-              onSetActive: () =>
-                  context.read<DevicesBloc>().add(SelectActiveDevice(device.id)),
+              onSetActive: () => context.read<DevicesBloc>().add(
+                SelectActiveDevice(device.id),
+              ),
               onViewDetails: () => showDeviceDetailDialog(context, device),
             ),
           ),
@@ -299,8 +299,7 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
         return false;
       }
       // Sin nombre no hay con que buscar su foto ni sus cuidados.
-      if (selectedSpecies!.isGeneric &&
-          otherNameCtrl.text.trim().length < 3) {
+      if (selectedSpecies!.isGeneric && otherNameCtrl.text.trim().length < 3) {
         showMessage('Escribe el nombre de tu planta');
         return false;
       }
@@ -1200,7 +1199,8 @@ class _WizardConnectStep extends StatelessWidget {
           const SizedBox(height: 9),
           const _WizardCheckRow(
             icon: Icons.link_rounded,
-            text: 'Al terminar, abre "Ver detalles" de tu planta para '
+            text:
+                'Al terminar, abre "Ver detalles" de tu planta para '
                 'vincularlo con su código.',
           ),
           const SizedBox(height: 18),
@@ -1316,11 +1316,7 @@ class _WizardPlantStep extends StatelessWidget {
             if (compact) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  fields,
-                  const SizedBox(height: 20),
-                  location,
-                ],
+                children: [fields, const SizedBox(height: 20), location],
               );
             }
 
@@ -1448,7 +1444,8 @@ class _WizardReadyStep extends StatelessWidget {
         // la planta es lo que identifica a su dispositivo de riego.
         const _WizardCheckRow(
           icon: Icons.link_rounded,
-          text: 'Para vincular tu dispositivo de riego: abre "Ver detalles" '
+          text:
+              'Para vincular tu dispositivo de riego: abre "Ver detalles" '
               'de la planta y copia su código.',
         ),
       ],
@@ -1767,27 +1764,25 @@ Future<void> _showDeviceDialog(BuildContext context, {Device? device}) async {
                                 return null;
                               },
                             );
-                            final plantField =
-                                DropdownButtonFormField<String>(
-                                  initialValue: selectedSpecies.id,
-                                  isExpanded: true,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.t('speciesLabel'),
-                                    prefixIcon: const Icon(Icons.eco_outlined),
+                            final plantField = DropdownButtonFormField<String>(
+                              initialValue: selectedSpecies.id,
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: l10n.t('speciesLabel'),
+                                prefixIcon: const Icon(Icons.eco_outlined),
+                              ),
+                              items: [
+                                for (final species in PlantSpeciesCatalog.all)
+                                  DropdownMenuItem(
+                                    value: species.id,
+                                    child: Text(species.commonName),
                                   ),
-                                  items: [
-                                    for (final species
-                                        in PlantSpeciesCatalog.all)
-                                      DropdownMenuItem(
-                                        value: species.id,
-                                        child: Text(species.commonName),
-                                      ),
-                                  ],
-                                  onChanged: (value) => setDialogState(
-                                    () => selectedSpecies =
-                                        PlantSpeciesCatalog.byId(value),
-                                  ),
-                                );
+                              ],
+                              onChanged: (value) => setDialogState(
+                                () => selectedSpecies =
+                                    PlantSpeciesCatalog.byId(value),
+                              ),
+                            );
 
                             if (stacked) {
                               return Column(
@@ -2091,7 +2086,10 @@ class _LocationSearchPanelState extends State<_LocationSearchPanel> {
     _hydrateOtherLocales(seeded, lang);
   }
 
-  Future<void> _hydrateOtherLocales(_PlaceResult base, String currentLang) async {
+  Future<void> _hydrateOtherLocales(
+    _PlaceResult base,
+    String currentLang,
+  ) async {
     final supported = AppLocalizations.supportedLocales
         .map((l) => l.languageCode)
         .where((l) => l != currentLang)
@@ -2112,7 +2110,8 @@ class _LocationSearchPanelState extends State<_LocationSearchPanel> {
     final current = _selected;
     if (current == null) return;
     // Solo aplicamos si el usuario sigue con la misma ubicación elegida.
-    if (current.latitude != base.latitude || current.longitude != base.longitude) {
+    if (current.latitude != base.latitude ||
+        current.longitude != base.longitude) {
       return;
     }
     final hydrated = current.withByLocale(updated);

@@ -52,7 +52,11 @@ class AuthFormHeading extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const AuthFormHeading({super.key, required this.title, required this.subtitle});
+  const AuthFormHeading({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,10 +66,7 @@ class AuthFormHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: tt.displayMedium?.copyWith(color: cs.onSurface),
-        ),
+        Text(title, style: tt.displayMedium?.copyWith(color: cs.onSurface)),
         const SizedBox(height: 8),
         Text(
           subtitle,

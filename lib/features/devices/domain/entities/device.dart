@@ -64,8 +64,6 @@ class Device extends Equatable {
     this.rainExposed = false,
   });
 
-
-
   /// Devuelve el nombre de ubicación adecuado para el idioma activo, con
   /// fallback al string canónico.
   String localizedLocation(String languageCode) {

@@ -21,8 +21,9 @@ class AnalysisScreen extends StatefulWidget {
 }
 
 class _AnalysisScreenState extends State<AnalysisScreen> {
-  final IrrigationRemoteDataSourceImpl? _remote =
-      AppConstants.useMockData ? null : IrrigationRemoteDataSourceImpl();
+  final IrrigationRemoteDataSourceImpl? _remote = AppConstants.useMockData
+      ? null
+      : IrrigationRemoteDataSourceImpl();
 
   AnalyticsModel? _analytics;
   List<IrrigationEventModel> _events = const [];
@@ -422,7 +423,6 @@ class _AnalysisScreenState extends State<AnalysisScreen> {
     if (score < 92) return l10n.t('stable');
     return l10n.t('excellent');
   }
-
 }
 
 class _MetricCard extends StatelessWidget {
@@ -828,10 +828,7 @@ class _TrendCard extends StatelessWidget {
     final average = values.reduce((a, b) => a + b) / values.length;
     // Cada punto es un riego real (humedad del suelo al iniciarlo), del mas
     // antiguo al mas reciente.
-    final labels = List<String>.generate(
-      values.length,
-      (i) => 'R${i + 1}',
-    );
+    final labels = List<String>.generate(values.length, (i) => 'R${i + 1}');
 
     return Container(
       width: double.infinity,
@@ -1437,9 +1434,7 @@ class _ConsumptionCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     report.method == 'measured' ? 'medido' : 'estimado',
-                    style: tt.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+                    style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ),
               ],

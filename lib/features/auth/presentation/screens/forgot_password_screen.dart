@@ -62,12 +62,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _secondStep = true;
         if (token != null) {
           _tokenCtrl.text = token;
-          _notice = 'Listo. Tu codigo ya esta puesto abajo: elige tu '
+          _notice =
+              'Listo. Tu codigo ya esta puesto abajo: elige tu '
               'contrasena nueva.';
         } else {
           // Sin token: o el correo no esta registrado o el backend si manda
           // correo. No se distingue, a proposito.
-          _notice = 'Si ese correo tiene una cuenta, recibiras un codigo. '
+          _notice =
+              'Si ese correo tiene una cuenta, recibiras un codigo. '
               'Pegalo abajo para continuar.';
         }
       });
@@ -155,7 +157,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   children: [
                     const AuthFormHeading(
                       title: 'Recuperar acceso',
-                      subtitle: 'Te damos un codigo para crear una '
+                      subtitle:
+                          'Te damos un codigo para crear una '
                           'contrasena nueva.',
                     ),
                     const SizedBox(height: 24),

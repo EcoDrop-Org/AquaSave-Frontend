@@ -286,8 +286,7 @@ class AppLocalizations {
       'weeklyTrend': 'Tendencia semanal',
       'waterStressAvoided': 'Riego a tiempo',
       'waterStressAvoidedShort': 'Riego a tiempo',
-      'stressAvoidedHighCaption':
-          'Tu planta se ha mantenido bien hidratada.',
+      'stressAvoidedHighCaption': 'Tu planta se ha mantenido bien hidratada.',
       'stressAvoidedMediumCaption':
           'La humedad se ha mantenido, pero vigila los próximos riegos.',
       'stressAvoidedLowCaption':
@@ -522,8 +521,7 @@ class AppLocalizations {
       'temperature': 'Temperature',
       'battery': 'Battery',
       'deviceIdLabel': 'Code to link your device',
-      'deviceIdHint':
-          'Share this code with your irrigation device to link it.',
+      'deviceIdHint': 'Share this code with your irrigation device to link it.',
       'deviceIdCopied': 'ID copied to clipboard',
       'noWateringsYet': 'No waterings recorded for this plant yet.',
       'viewDetails': 'View details',

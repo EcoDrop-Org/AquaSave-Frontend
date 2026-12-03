@@ -117,8 +117,7 @@ class _HomeContent extends StatelessWidget {
                               );
                               if (c.maxWidth >= 760) {
                                 return Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Expanded(child: auto),
                                     const SizedBox(
@@ -131,9 +130,7 @@ class _HomeContent extends StatelessWidget {
                               return Column(
                                 children: [
                                   auto,
-                                  const SizedBox(
-                                    height: AppDimensions.spaceMd,
-                                  ),
+                                  const SizedBox(height: AppDimensions.spaceMd),
                                   manual,
                                 ],
                               );

@@ -59,10 +59,7 @@ class HttpAssistantRemoteDataSource implements AssistantRemoteDataSource {
         // El backend solo necesita los últimos turnos para dar contexto.
         'history': history
             .map(
-              (m) => {
-                'role': m.isUser ? 'user' : 'assistant',
-                'text': m.text,
-              },
+              (m) => {'role': m.isUser ? 'user' : 'assistant', 'text': m.text},
             )
             .toList(),
       }),

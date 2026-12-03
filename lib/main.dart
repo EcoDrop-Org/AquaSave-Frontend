@@ -130,14 +130,12 @@ class AquaSaveApp extends StatelessWidget {
           create: (_) => IrrigationSettingsCubit(),
         ),
         BlocProvider<AlertsCubit>(
-          create: (_) => AlertsCubit(
-            remote: HttpAlertsDataSource(client: http.Client()),
-          ),
+          create: (_) =>
+              AlertsCubit(remote: HttpAlertsDataSource(client: http.Client())),
         ),
         BlocProvider<PlansCubit>(
-          create: (_) => PlansCubit(
-            remote: HttpPlansDataSource(client: http.Client()),
-          ),
+          create: (_) =>
+              PlansCubit(remote: HttpPlansDataSource(client: http.Client())),
         ),
         BlocProvider<NavCubit>(create: (_) => NavCubit()),
       ],
@@ -292,9 +290,8 @@ class _AppRouterState extends State<_AppRouter> {
                 onGoToRegister: () =>
                     setState(() => _authScreen = _AuthScreen.register),
                 onLoginSuccess: () {},
-                onForgotPassword: () => setState(
-                  () => _authScreen = _AuthScreen.forgotPassword,
-                ),
+                onForgotPassword: () =>
+                    setState(() => _authScreen = _AuthScreen.forgotPassword),
               ),
               _AuthScreen.register => RegisterScreen(
                 onGoToLogin: () =>

@@ -109,9 +109,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on ServerException catch (err) {
       emit(AuthFailureState(err.message));
     } catch (_) {
-      emit(
-        const AuthFailureState('No se pudo iniciar sesion con Google.'),
-      );
+      emit(const AuthFailureState('No se pudo iniciar sesion con Google.'));
     }
   }
 

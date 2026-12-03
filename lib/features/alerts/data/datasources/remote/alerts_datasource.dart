@@ -30,9 +30,9 @@ class HttpAlertsDataSource implements AlertsDataSource {
   @override
   Future<AlertsPage> fetch({bool onlyOpen = false}) async {
     final response = await client.get(
-      Uri.parse('${AppConstants.apiBaseUrl}/api/alerts').replace(
-        queryParameters: {'limit': '50', if (onlyOpen) 'open': 'true'},
-      ),
+      Uri.parse(
+        '${AppConstants.apiBaseUrl}/api/alerts',
+      ).replace(queryParameters: {'limit': '50', if (onlyOpen) 'open': 'true'}),
       headers: await _headers(),
     );
 

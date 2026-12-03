@@ -59,9 +59,7 @@ class _AuthUnderlineFieldState extends State<AuthUnderlineField> {
         labelText: widget.label,
         errorText: widget.errorText,
         labelStyle: tt.bodyMedium?.copyWith(
-          color: hasError
-              ? cs.error
-              : cs.onSurface.withValues(alpha: 0.72),
+          color: hasError ? cs.error : cs.onSurface.withValues(alpha: 0.72),
           fontWeight: FontWeight.w700,
         ),
         prefixIcon: Icon(
@@ -71,7 +69,9 @@ class _AuthUnderlineFieldState extends State<AuthUnderlineField> {
         ),
         suffixIcon: widget.obscureText
             ? IconButton(
-                tooltip: _obscured ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                tooltip: _obscured
+                    ? 'Mostrar contraseña'
+                    : 'Ocultar contraseña',
                 icon: Icon(
                   _obscured
                       ? Icons.visibility_outlined
@@ -115,14 +115,19 @@ class _AuthUnderlineFieldState extends State<AuthUnderlineField> {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: cs.error, width: 1.8),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
       ),
     );
   }
 
   IconData _iconForLabel(String label) {
     final lower = label.toLowerCase();
-    if (lower.contains('pass') || lower.contains('contra')) return Icons.lock_outline;
+    if (lower.contains('pass') || lower.contains('contra')) {
+      return Icons.lock_outline;
+    }
     if (lower.contains('email')) return Icons.email_outlined;
     return Icons.person_outline;
   }

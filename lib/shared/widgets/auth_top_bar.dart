@@ -17,7 +17,11 @@ class AuthTopBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
-          children: const [LanguageSelector(), SizedBox(width: 10), _ThemeToggle()],
+          children: const [
+            LanguageSelector(),
+            SizedBox(width: 10),
+            _ThemeToggle(),
+          ],
         ),
       ),
     );

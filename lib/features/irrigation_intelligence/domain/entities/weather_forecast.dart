@@ -43,7 +43,8 @@ class WeatherForecast extends Equatable {
   ///
   /// Hoy se detecta por la etiqueta que envia el backend; lo correcto es que
   /// la API exponga un campo booleano (ver DOCS-BACKEND-PENDIENTE.md).
-  bool get isEstimated => conditionLabel.trim().toLowerCase() == 'clima estimado';
+  bool get isEstimated =>
+      conditionLabel.trim().toLowerCase() == 'clima estimado';
 
   @override
   List<Object?> get props => [

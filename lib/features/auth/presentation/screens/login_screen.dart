@@ -415,9 +415,7 @@ class _FormContent extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   'o',
-                  style: tt.labelMedium?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
+                  style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
               ),
               Expanded(child: Divider(color: cs.outlineVariant)),

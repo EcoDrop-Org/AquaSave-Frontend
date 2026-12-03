@@ -29,8 +29,10 @@ class DevicesBloc extends Bloc<DevicesEvent, DevicesState> {
     }
   }
 
-  DevicesBloc({required this.getDevicesUseCase, required this.devicesRepository})
-    : super(const DevicesInitial()) {
+  DevicesBloc({
+    required this.getDevicesUseCase,
+    required this.devicesRepository,
+  }) : super(const DevicesInitial()) {
     on<LoadDevices>(_onLoadDevices);
     on<AddDeviceRequested>(_onAddDeviceRequested);
     on<EditDeviceRequested>(_onEditDeviceRequested);
@@ -153,8 +155,9 @@ class DevicesBloc extends Bloc<DevicesEvent, DevicesState> {
     final hasNewCoords = event.latitude != null && event.longitude != null;
     final locationChanged = event.location != current.location;
     final keepCurrentCoords = !hasNewCoords && !locationChanged;
-    final description =
-        event.clearDescription ? null : event.description ?? current.description;
+    final description = event.clearDescription
+        ? null
+        : event.description ?? current.description;
     final speciesId = event.speciesId ?? current.speciesId;
 
     final result = await devicesRepository.updateDevice(
@@ -184,7 +187,8 @@ class DevicesBloc extends Bloc<DevicesEvent, DevicesState> {
         speciesId: speciesId,
         clearDescription: event.clearDescription,
         locationByLocale: event.locationByLocale,
-        clearLocationByLocale: event.locationByLocale == null && locationChanged,
+        clearLocationByLocale:
+            event.locationByLocale == null && locationChanged,
       );
       _emitLoaded(emit);
     });

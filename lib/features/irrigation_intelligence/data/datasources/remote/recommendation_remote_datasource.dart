@@ -50,10 +50,7 @@ class HttpRecommendationRemoteDataSource
       throw const ServerException('No hay una sesion activa');
     }
 
-    return {
-      'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
+    return {'Accept': 'application/json', 'Authorization': 'Bearer $token'};
   }
 
   Map<String, dynamic> _decodeBody(String responseBody) {

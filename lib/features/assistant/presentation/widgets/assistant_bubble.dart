@@ -52,10 +52,7 @@ Future<void> openAssistantPanel(BuildContext context) {
     return showDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.symmetric(
-          horizontal: 40,
-          vertical: 32,
-        ),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 32),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620, maxHeight: 680),

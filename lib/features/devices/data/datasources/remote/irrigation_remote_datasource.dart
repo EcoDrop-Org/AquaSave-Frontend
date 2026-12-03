@@ -164,10 +164,7 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
   }) async {
     final response = await client.post(
       _uri('/api/irrigation/devices/$deviceId/recommendation/decision'),
-      headers: {
-        ...await _authHeaders(),
-        'Content-Type': 'application/json',
-      },
+      headers: {...await _authHeaders(), 'Content-Type': 'application/json'},
       body: json.encode({
         'action': accepted ? 'accepted' : 'dismissed',
         'recommendedLevel': recommendedLevel,
@@ -211,10 +208,7 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
   ) async {
     final response = await client.put(
       _uri('/api/devices/$deviceId/settings'),
-      headers: {
-        ...await _authHeaders(),
-        'Content-Type': 'application/json',
-      },
+      headers: {...await _authHeaders(), 'Content-Type': 'application/json'},
       body: json.encode(settings),
     );
 
@@ -231,7 +225,10 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
     required String path,
     required String fallback,
   }) async {
-    final response = await client.post(_uri(path), headers: await _authHeaders());
+    final response = await client.post(
+      _uri(path),
+      headers: await _authHeaders(),
+    );
     final body = _decodeBody(response.body);
     if (response.statusCode != 202) {
       throw ServerException(_errorMessage(body, fallback));
@@ -253,10 +250,7 @@ class IrrigationRemoteDataSourceImpl implements IrrigationRemoteDataSource {
       throw const ServerException('No hay una sesion activa');
     }
 
-    return {
-      'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
+    return {'Accept': 'application/json', 'Authorization': 'Bearer $token'};
   }
 
   Map<String, dynamic> _decodeBody(String responseBody) {
@@ -414,9 +408,7 @@ class AnalyticsModel {
         .toList();
 
     return AnalyticsModel(
-      kpis: AnalyticsKpis.fromJson(
-        json['kpis'] as Map<String, dynamic>? ?? {},
-      ),
+      kpis: AnalyticsKpis.fromJson(json['kpis'] as Map<String, dynamic>? ?? {}),
       dailyLabels: labels,
       dailyValues: values,
       cumulative: cumulative,
@@ -457,7 +449,8 @@ class ConsumptionReport {
   bool get hasBaseline => baselineLiters != null && deltaLiters != null;
 
   factory ConsumptionReport.fromJson(Map<String, dynamic> json) {
-    final consumption = json['consumption'] as Map<String, dynamic>? ?? const {};
+    final consumption =
+        json['consumption'] as Map<String, dynamic>? ?? const {};
     final baseline = json['baseline'] as Map<String, dynamic>? ?? const {};
 
     return ConsumptionReport(

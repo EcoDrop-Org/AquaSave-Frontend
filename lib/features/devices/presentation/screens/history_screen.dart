@@ -18,8 +18,9 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   // En modo real los eventos vienen de GET /api/irrigation/devices/{id}/events.
-  final IrrigationRemoteDataSource? _remote =
-      AppConstants.useMockData ? null : IrrigationRemoteDataSourceImpl();
+  final IrrigationRemoteDataSource? _remote = AppConstants.useMockData
+      ? null
+      : IrrigationRemoteDataSourceImpl();
   List<_IrrigationRecord> _serverRecords = [];
   String? _fetchedDeviceId;
   bool _wasIrrigating = false;

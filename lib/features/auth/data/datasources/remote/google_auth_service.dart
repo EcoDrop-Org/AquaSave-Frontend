@@ -16,8 +16,7 @@ class GoogleAuthService {
 
   /// En web el plugin exige su propio boton renderizado por Google, asi que
   /// alli no se puede lanzar el flujo desde un boton propio.
-  bool get supportsOwnButton =>
-      GoogleSignIn.instance.supportsAuthenticate();
+  bool get supportsOwnButton => GoogleSignIn.instance.supportsAuthenticate();
 
   /// En Android el cliente es el de Android y el backend sigue siendo el
   /// web; en web el mismo ID hace de ambos.

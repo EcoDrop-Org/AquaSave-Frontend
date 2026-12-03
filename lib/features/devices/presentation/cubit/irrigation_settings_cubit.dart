@@ -84,14 +84,16 @@ class IrrigationSettingsCubit extends Cubit<IrrigationSettings> {
 
   void loadFromMap(Map<String, dynamic> map) {
     double? d(String key) => (map[key] as num?)?.toDouble();
-    emit(state.copyWith(
-      minMoisture: d('minMoisture'),
-      optimalMoisture: d('optimalMoisture'),
-      maxMoisture: d('maxMoisture'),
-      hotAlertC: d('hotAlertC'),
-      coldAlertC: d('coldAlertC'),
-      rainPausePct: d('rainPausePct'),
-    ));
+    emit(
+      state.copyWith(
+        minMoisture: d('minMoisture'),
+        optimalMoisture: d('optimalMoisture'),
+        maxMoisture: d('maxMoisture'),
+        hotAlertC: d('hotAlertC'),
+        coldAlertC: d('coldAlertC'),
+        rainPausePct: d('rainPausePct'),
+      ),
+    );
   }
 }
 

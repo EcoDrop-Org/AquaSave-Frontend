@@ -231,9 +231,7 @@ class _SidebarRowState extends State<_SidebarRow> {
                     children: [
                       widget.customIcon ??
                           Icon(
-                            widget.isActive
-                                ? widget.activeIcon
-                                : widget.icon,
+                            widget.isActive ? widget.activeIcon : widget.icon,
                             color: highlighted ? active : inactive,
                             size: 23,
                           ),

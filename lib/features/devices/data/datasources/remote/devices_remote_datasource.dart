@@ -63,7 +63,9 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
 
     final body = _decodeBody(response.body);
     if (response.statusCode != 200) {
-      throw ServerException(_errorMessage(body, 'No se pudieron cargar dispositivos'));
+      throw ServerException(
+        _errorMessage(body, 'No se pudieron cargar dispositivos'),
+      );
     }
 
     final devices = body['devices'] as List<dynamic>? ?? const [];
@@ -176,7 +178,10 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
   @override
   Future<void> deleteDevice(String deviceId) async {
     final response = await _send(
-      client.delete(_uri('/api/devices/$deviceId'), headers: await _authHeaders()),
+      client.delete(
+        _uri('/api/devices/$deviceId'),
+        headers: await _authHeaders(),
+      ),
     );
 
     if (response.statusCode != 204 && response.statusCode != 200) {
@@ -294,8 +299,7 @@ class DevicesRemoteDataSourceImpl implements DevicesRemoteDataSource {
     final location = json['location'] as Map<String, dynamic>? ?? const {};
     final telemetry =
         json['lastTelemetry'] as Map<String, dynamic>? ?? const {};
-    final soilMoisture =
-        (telemetry['soilMoisturePct'] as num?)?.round() ?? 0;
+    final soilMoisture = (telemetry['soilMoisturePct'] as num?)?.round() ?? 0;
 
     return DeviceModel(
       id: json['id'] as String,

@@ -27,9 +27,9 @@ class _PlansScreenState extends State<PlansScreen> {
     return BlocConsumer<PlansCubit, PlansState>(
       listener: (context, state) {
         if (state.error != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.error!)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.error!)));
         }
       },
       builder: (context, state) {
@@ -148,8 +148,10 @@ class _CurrentCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tu plan: ${subscription.plan.name}',
-                    style: tt.titleMedium),
+                Text(
+                  'Tu plan: ${subscription.plan.name}',
+                  style: tt.titleMedium,
+                ),
                 Text(
                   subscription.renewsAt != null
                       ? '$label · vigente hasta '
@@ -207,7 +209,9 @@ class _PlanCard extends StatelessWidget {
             children: [
               Expanded(child: Text(plan.name, style: tt.titleLarge)),
               Text(
-                plan.isFree ? 'Gratis' : 'S/ ${plan.pricePen.toStringAsFixed(0)}',
+                plan.isFree
+                    ? 'Gratis'
+                    : 'S/ ${plan.pricePen.toStringAsFixed(0)}',
                 style: tt.titleLarge?.copyWith(
                   color: cs.primary,
                   fontWeight: FontWeight.w700,

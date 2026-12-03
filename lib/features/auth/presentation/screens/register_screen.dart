@@ -12,8 +12,6 @@ import '../widgets/auth_primary_button.dart';
 import '../widgets/auth_underline_field.dart';
 import '../../domain/entities/user_segment.dart';
 
-
-
 class RegisterScreen extends StatefulWidget {
   final VoidCallback onGoToLogin;
   final VoidCallback onRegisterSuccess;
