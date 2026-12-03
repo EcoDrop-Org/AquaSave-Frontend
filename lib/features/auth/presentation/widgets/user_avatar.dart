@@ -43,12 +43,7 @@ class UserAvatar extends StatelessWidget {
 
   bool get _hasImage => avatarUrl != null && avatarUrl!.isNotEmpty;
 
-  Widget _buildImage(
-    String url,
-    double diameter,
-    Color bg,
-    String initials,
-  ) {
+  Widget _buildImage(String url, double diameter, Color bg, String initials) {
     final fallback = _InitialsCircle(
       bg: bg,
       initials: initials,

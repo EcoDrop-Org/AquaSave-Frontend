@@ -86,7 +86,8 @@ class AutoIrrigationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     _LastRunLine(
-                      label: state.lastAutoStart != null &&
+                      label:
+                          state.lastAutoStart != null &&
                               state.lastAutoEnd != null
                           ? 'Último: inició ${_hora(state.lastAutoStart!)} · '
                                 'duró ${_duracion(state.lastAutoStart!, state.lastAutoEnd!)} · '
@@ -120,8 +121,7 @@ class ManualIrrigationCard extends StatelessWidget {
         ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
       },
       builder: (context, state) {
-        final anyRunning =
-            state.isIrrigating && state.deviceId == deviceId;
+        final anyRunning = state.isIrrigating && state.deviceId == deviceId;
         final manualRunning = anyRunning && state.triggerType == 'manual';
 
         return _CardShell(
@@ -155,8 +155,7 @@ class ManualIrrigationCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: anyRunning
                         ? null
-                        : () =>
-                              context.read<IrrigationCubit>().start(deviceId),
+                        : () => context.read<IrrigationCubit>().start(deviceId),
                     icon: const Icon(Icons.play_arrow_rounded, size: 22),
                     label: const Text('Iniciar riego'),
                     style: _buttonStyle(AppColors.sprout),
@@ -174,8 +173,8 @@ class ManualIrrigationCard extends StatelessWidget {
               ],
               const SizedBox(height: 14),
               _LastRunLine(
-                label: state.lastManualStart != null &&
-                        state.lastManualEnd != null
+                label:
+                    state.lastManualStart != null && state.lastManualEnd != null
                     ? 'Último manual: duró '
                           '${_duracion(state.lastManualStart!, state.lastManualEnd!)} · '
                           'se detuvo a las ${_hora(state.lastManualEnd!)}'
@@ -316,9 +315,7 @@ class _Badge extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
-        color: active
-            ? AppColors.sprout
-            : Colors.white.withValues(alpha: 0.12),
+        color: active ? AppColors.sprout : Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(

@@ -49,29 +49,29 @@ class HttpPlansDataSource implements PlansDataSource {
   }
 
   @override
-  Future<SubscriptionView?> fetchSubscription() =>
-      _subscriptionRequest(() async => client.get(
-            Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
-            headers: await _headers(),
-          ));
+  Future<SubscriptionView?> fetchSubscription() => _subscriptionRequest(
+    () async => client.get(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
+      headers: await _headers(),
+    ),
+  );
 
   @override
-  Future<SubscriptionView?> subscribe(String planId) =>
-      _subscriptionRequest(() async => client.post(
-            Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
-            headers: {
-              ...await _headers(),
-              'Content-Type': 'application/json',
-            },
-            body: json.encode({'planId': planId}),
-          ));
+  Future<SubscriptionView?> subscribe(String planId) => _subscriptionRequest(
+    () async => client.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
+      headers: {...await _headers(), 'Content-Type': 'application/json'},
+      body: json.encode({'planId': planId}),
+    ),
+  );
 
   @override
-  Future<SubscriptionView?> cancel() =>
-      _subscriptionRequest(() async => client.delete(
-            Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
-            headers: await _headers(),
-          ));
+  Future<SubscriptionView?> cancel() => _subscriptionRequest(
+    () async => client.delete(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/plans/subscription'),
+      headers: await _headers(),
+    ),
+  );
 
   Future<SubscriptionView?> _subscriptionRequest(
     Future<http.Response> Function() send,
@@ -120,7 +120,9 @@ class HttpPlansDataSource implements PlansDataSource {
       maxPlants: value['maxPlants'] is num
           ? (value['maxPlants'] as num).toInt()
           : null,
-      features: features is List ? features.map((f) => '$f').toList() : const [],
+      features: features is List
+          ? features.map((f) => '$f').toList()
+          : const [],
     );
   }
 

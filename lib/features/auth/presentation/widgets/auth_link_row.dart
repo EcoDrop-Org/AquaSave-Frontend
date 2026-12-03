@@ -46,8 +46,7 @@ class _AuthLinkRowState extends State<AuthLinkRow> {
                   style: tt.bodySmall?.copyWith(
                     color: cs.primary,
                     fontWeight: FontWeight.w800,
-                    decoration:
-                        _hovered ? TextDecoration.underline : null,
+                    decoration: _hovered ? TextDecoration.underline : null,
                     decorationColor: cs.primary,
                   ),
                 ),

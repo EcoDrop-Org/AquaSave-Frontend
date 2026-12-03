@@ -25,8 +25,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ? null
       : IrrigationRemoteDataSourceImpl();
 
-  final DevicesRemoteDataSourceImpl? _devicesRemote =
-      AppConstants.useMockData ? null : DevicesRemoteDataSourceImpl();
+  final DevicesRemoteDataSourceImpl? _devicesRemote = AppConstants.useMockData
+      ? null
+      : DevicesRemoteDataSourceImpl();
 
   bool _savingSettings = false;
   String? _loadedDeviceId;

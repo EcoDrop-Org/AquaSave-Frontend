@@ -26,9 +26,7 @@ class RecommendationRepositoryImpl implements RecommendationRepository {
     } on http.ClientException {
       return const Left(NetworkFailure('No se pudo conectar con el servidor'));
     } catch (_) {
-      return const Left(
-        ServerFailure('No se pudo cargar la recomendación'),
-      );
+      return const Left(ServerFailure('No se pudo cargar la recomendación'));
     }
   }
 }

@@ -39,9 +39,7 @@ class AlertCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     alert.message,
-                    style: tt.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 if (!alert.isOpen)
@@ -61,9 +59,7 @@ class AlertCard extends StatelessWidget {
                 if (alert.guidance != null)
                   Text(
                     alert.guidance!,
-                    style: tt.bodyMedium?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
+                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 const SizedBox(height: 10),
                 Row(

@@ -9,7 +9,9 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../shared/widgets/app_header.dart';
 import '../../domain/entities/device.dart';
+import '../../data/datasources/remote/plant_suggestions_datasource.dart';
 import '../../domain/entities/plant_species.dart';
+import '../widgets/plant_photo_picker.dart';
 import '../cubit/species_info_cubit.dart';
 import '../widgets/plant_photo.dart';
 import '../bloc/devices_bloc.dart';
@@ -55,9 +57,7 @@ class _DevicesContent extends StatelessWidget {
                       previous.lastError != current.lastError),
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text((state as DevicesLoaded).lastError!),
-                  ),
+                  SnackBar(content: Text((state as DevicesLoaded).lastError!)),
                 );
               },
               builder: (context, state) {
@@ -120,8 +120,9 @@ class _WideGrid extends StatelessWidget {
               device: device,
               isActive: _isActive(context, device),
               onEdit: () => _showDeviceDialog(context, device: device),
-              onSetActive: () =>
-                  context.read<DevicesBloc>().add(SelectActiveDevice(device.id)),
+              onSetActive: () => context.read<DevicesBloc>().add(
+                SelectActiveDevice(device.id),
+              ),
               onViewDetails: () => showDeviceDetailDialog(context, device),
             ),
           ),
@@ -159,8 +160,9 @@ class _NarrowList extends StatelessWidget {
               device: device,
               isActive: _isActive(context, device),
               onEdit: () => _showDeviceDialog(context, device: device),
-              onSetActive: () =>
-                  context.read<DevicesBloc>().add(SelectActiveDevice(device.id)),
+              onSetActive: () => context.read<DevicesBloc>().add(
+                SelectActiveDevice(device.id),
+              ),
               onViewDetails: () => showDeviceDetailDialog(context, device),
             ),
           ),
@@ -284,6 +286,9 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
   final descriptionCtrl = TextEditingController();
   // Nombre que escribe el usuario cuando elige "Otra planta".
   final otherNameCtrl = TextEditingController();
+  // Foto elegida de la galeria. Obligatoria con "Otra planta": una planta
+  // sin imagen no debe poder crearse.
+  PlantSuggestion? otherSuggestion;
 
   void showMessage(String message) {
     ScaffoldMessenger.of(
@@ -299,9 +304,14 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
         return false;
       }
       // Sin nombre no hay con que buscar su foto ni sus cuidados.
-      if (selectedSpecies!.isGeneric &&
-          otherNameCtrl.text.trim().length < 3) {
+      if (selectedSpecies!.isGeneric && otherNameCtrl.text.trim().length < 3) {
         showMessage('Escribe el nombre de tu planta');
+        return false;
+      }
+      // Toda planta debe quedar con foto, asi que hay que elegir una de
+      // las que devolvio la busqueda.
+      if (selectedSpecies!.isGeneric && otherSuggestion == null) {
+        showMessage('Elige la foto de tu planta');
         return false;
       }
     }
@@ -343,7 +353,12 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
         longitude: place?.longitude,
         // Con "Otra planta" el nombre escrito va como nota: el backend lo
         // usa para buscar su foto y ficha.
-        description: _noteFor(selectedSpecies, otherNameCtrl, description),
+        description: _noteFor(
+          selectedSpecies,
+          otherNameCtrl,
+          description,
+          otherSuggestion,
+        ),
         speciesId: selectedSpecies?.id,
         locationByLocale: localeMap,
       ),
@@ -385,6 +400,9 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
               1 => _WizardSpeciesStep(
                 selected: selectedSpecies,
                 otherNameCtrl: otherNameCtrl,
+                otherSuggestion: otherSuggestion,
+                onSuggestionChanged: (value) =>
+                    setWizardState(() => otherSuggestion = value),
                 onChanged: (value) =>
                     setWizardState(() => selectedSpecies = value),
               ),
@@ -489,8 +507,13 @@ String? _noteFor(
   PlantSpecies? species,
   TextEditingController otherNameCtrl,
   String description,
+  PlantSuggestion? suggestion,
 ) {
-  final other = otherNameCtrl.text.trim();
+  // El nombre cientifico del candidato elegido, no lo que se tecleo: es el
+  // termino con el que el backend resuelve esa misma foto y su ficha.
+  final other = suggestion?.scientificName.trim().isNotEmpty == true
+      ? suggestion!.scientificName.trim()
+      : otherNameCtrl.text.trim();
   if (species?.isGeneric == true && other.isNotEmpty) {
     return description.isEmpty ? other : '$other. $description';
   }
@@ -637,11 +660,15 @@ class _WizardFooter extends StatelessWidget {
 class _WizardSpeciesStep extends StatefulWidget {
   final PlantSpecies? selected;
   final TextEditingController otherNameCtrl;
+  final PlantSuggestion? otherSuggestion;
+  final ValueChanged<PlantSuggestion?> onSuggestionChanged;
   final ValueChanged<PlantSpecies> onChanged;
 
   const _WizardSpeciesStep({
     required this.selected,
     required this.otherNameCtrl,
+    required this.otherSuggestion,
+    required this.onSuggestionChanged,
     required this.onChanged,
   });
 
@@ -797,6 +824,8 @@ class _WizardSpeciesStepState extends State<_WizardSpeciesStep> {
         _OtherPlantCard(
           selected: widget.selected?.isGeneric ?? false,
           controller: widget.otherNameCtrl,
+          suggestion: widget.otherSuggestion,
+          onSuggestionChanged: widget.onSuggestionChanged,
           onTap: () => widget.onChanged(PlantSpeciesCatalog.generic),
         ),
         if (widget.selected case final species?) ...[
@@ -920,11 +949,15 @@ class _SpeciesCard extends StatelessWidget {
 class _OtherPlantCard extends StatelessWidget {
   final bool selected;
   final TextEditingController controller;
+  final PlantSuggestion? suggestion;
+  final ValueChanged<PlantSuggestion?> onSuggestionChanged;
   final VoidCallback onTap;
 
   const _OtherPlantCard({
     required this.selected,
     required this.controller,
+    required this.suggestion,
+    required this.onSuggestionChanged,
     required this.onTap,
   });
 
@@ -992,10 +1025,16 @@ class _OtherPlantCard extends StatelessWidget {
                     isDense: true,
                   ),
                 ),
+                const SizedBox(height: 10),
+                PlantPhotoPicker(
+                  controller: controller,
+                  selection: suggestion,
+                  onSelected: onSuggestionChanged,
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  'Buscaremos su foto y sus cuidados. Usaremos valores de '
-                  'humedad generales hasta conocerla mejor.',
+                  'Usaremos valores de humedad generales hasta conocerla '
+                  'mejor.',
                   style: tt.labelSmall?.copyWith(
                     color: cs.onSurface.withValues(alpha: 0.6),
                     height: 1.3,
@@ -1200,7 +1239,8 @@ class _WizardConnectStep extends StatelessWidget {
           const SizedBox(height: 9),
           const _WizardCheckRow(
             icon: Icons.link_rounded,
-            text: 'Al terminar, abre "Ver detalles" de tu planta para '
+            text:
+                'Al terminar, abre "Ver detalles" de tu planta para '
                 'vincularlo con su código.',
           ),
           const SizedBox(height: 18),
@@ -1316,11 +1356,7 @@ class _WizardPlantStep extends StatelessWidget {
             if (compact) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  fields,
-                  const SizedBox(height: 20),
-                  location,
-                ],
+                children: [fields, const SizedBox(height: 20), location],
               );
             }
 
@@ -1448,7 +1484,8 @@ class _WizardReadyStep extends StatelessWidget {
         // la planta es lo que identifica a su dispositivo de riego.
         const _WizardCheckRow(
           icon: Icons.link_rounded,
-          text: 'Para vincular tu dispositivo de riego: abre "Ver detalles" '
+          text:
+              'Para vincular tu dispositivo de riego: abre "Ver detalles" '
               'de la planta y copia su código.',
         ),
       ],
@@ -1767,27 +1804,25 @@ Future<void> _showDeviceDialog(BuildContext context, {Device? device}) async {
                                 return null;
                               },
                             );
-                            final plantField =
-                                DropdownButtonFormField<String>(
-                                  initialValue: selectedSpecies.id,
-                                  isExpanded: true,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.t('speciesLabel'),
-                                    prefixIcon: const Icon(Icons.eco_outlined),
+                            final plantField = DropdownButtonFormField<String>(
+                              initialValue: selectedSpecies.id,
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: l10n.t('speciesLabel'),
+                                prefixIcon: const Icon(Icons.eco_outlined),
+                              ),
+                              items: [
+                                for (final species in PlantSpeciesCatalog.all)
+                                  DropdownMenuItem(
+                                    value: species.id,
+                                    child: Text(species.commonName),
                                   ),
-                                  items: [
-                                    for (final species
-                                        in PlantSpeciesCatalog.all)
-                                      DropdownMenuItem(
-                                        value: species.id,
-                                        child: Text(species.commonName),
-                                      ),
-                                  ],
-                                  onChanged: (value) => setDialogState(
-                                    () => selectedSpecies =
-                                        PlantSpeciesCatalog.byId(value),
-                                  ),
-                                );
+                              ],
+                              onChanged: (value) => setDialogState(
+                                () => selectedSpecies =
+                                    PlantSpeciesCatalog.byId(value),
+                              ),
+                            );
 
                             if (stacked) {
                               return Column(
@@ -2091,7 +2126,10 @@ class _LocationSearchPanelState extends State<_LocationSearchPanel> {
     _hydrateOtherLocales(seeded, lang);
   }
 
-  Future<void> _hydrateOtherLocales(_PlaceResult base, String currentLang) async {
+  Future<void> _hydrateOtherLocales(
+    _PlaceResult base,
+    String currentLang,
+  ) async {
     final supported = AppLocalizations.supportedLocales
         .map((l) => l.languageCode)
         .where((l) => l != currentLang)
@@ -2112,7 +2150,8 @@ class _LocationSearchPanelState extends State<_LocationSearchPanel> {
     final current = _selected;
     if (current == null) return;
     // Solo aplicamos si el usuario sigue con la misma ubicación elegida.
-    if (current.latitude != base.latitude || current.longitude != base.longitude) {
+    if (current.latitude != base.latitude ||
+        current.longitude != base.longitude) {
       return;
     }
     final hydrated = current.withByLocale(updated);

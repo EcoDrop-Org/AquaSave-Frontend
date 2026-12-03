@@ -47,8 +47,7 @@ enum UserSegment {
   bool get isExpert => this == UserSegment.expert;
 
   /// Clave de i18n para el nombre del segmento.
-  String get labelKey =>
-      isBeginner ? 'segmentBeginner' : 'segmentExpert';
+  String get labelKey => isBeginner ? 'segmentBeginner' : 'segmentExpert';
 
   /// Clave de i18n para la descripcion corta que se muestra al elegirlo.
   String get descriptionKey =>

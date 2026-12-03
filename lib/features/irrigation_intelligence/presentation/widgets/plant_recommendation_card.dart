@@ -35,7 +35,10 @@ class _PlantRecommendationCardState extends State<PlantRecommendationCard> {
 
   /// US35: registra la decisión. Aceptar un nivel 'act' también abre el riego
   /// en el backend, así que el aviso lo refleja.
-  Future<void> _decide(PlantRecommendation recommendation, bool accepted) async {
+  Future<void> _decide(
+    PlantRecommendation recommendation,
+    bool accepted,
+  ) async {
     final remote = _remote;
     if (remote == null) {
       setState(() => _accepted = accepted);
@@ -220,10 +223,7 @@ class _PlantRecommendationCardState extends State<PlantRecommendationCard> {
 
   (IconData, Color) _visualsFor(RecommendationLevel level) {
     return switch (level) {
-      RecommendationLevel.act => (
-        Icons.priority_high_rounded,
-        AppColors.earth,
-      ),
+      RecommendationLevel.act => (Icons.priority_high_rounded, AppColors.earth),
       RecommendationLevel.watch => (Icons.schedule_rounded, AppColors.sky),
       RecommendationLevel.ok => (
         Icons.check_circle_outline_rounded,

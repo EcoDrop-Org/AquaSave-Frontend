@@ -86,9 +86,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       Expanded(
                         child: ListView.builder(
                           controller: _scrollCtrl,
-                          padding: const EdgeInsets.all(
-                            AppDimensions.spaceLg,
-                          ),
+                          padding: const EdgeInsets.all(AppDimensions.spaceLg),
                           itemCount:
                               state.messages.length + (state.sending ? 1 : 0),
                           itemBuilder: (context, index) {
@@ -106,8 +104,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                           child: Text(
                             state.error!,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: cs.error),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodySmall?.copyWith(color: cs.error),
                           ),
                         ),
                       _Composer(

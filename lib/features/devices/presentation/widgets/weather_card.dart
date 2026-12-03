@@ -328,20 +328,14 @@ class _IrrigationAdviceCard extends StatelessWidget {
     switch (advice.kind) {
       case IrrigationAdviceKind.rainPause:
       case IrrigationAdviceKind.soilSoaked:
-        return (
-          accent: const Color(0xFF5BA4D4),
-          icon: Icons.water_rounded,
-        );
+        return (accent: const Color(0xFF5BA4D4), icon: Icons.water_rounded);
       case IrrigationAdviceKind.heatBoost:
         return (
           accent: const Color(0xFFD08A55),
           icon: Icons.local_fire_department_rounded,
         );
       case IrrigationAdviceKind.coldHold:
-        return (
-          accent: const Color(0xFF7AA9D6),
-          icon: Icons.ac_unit_rounded,
-        );
+        return (accent: const Color(0xFF7AA9D6), icon: Icons.ac_unit_rounded);
       case IrrigationAdviceKind.lowMoisture:
         return (
           accent: const Color(0xFFE17A8C),

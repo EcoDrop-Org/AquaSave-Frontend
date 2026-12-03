@@ -37,9 +37,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
               Text(
                 'Avisos sobre la humedad, la temperatura y los riegos de tus '
                 'plantas.',
-                style: tt.bodyMedium?.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               _SummaryRow(summary: state.summary),
@@ -51,9 +49,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 ],
                 selected: {state.onlyOpen},
                 onSelectionChanged: (selection) =>
-                    context.read<AlertsCubit>().load(
-                      onlyOpen: selection.first,
-                    ),
+                    context.read<AlertsCubit>().load(onlyOpen: selection.first),
               ),
               const SizedBox(height: 16),
               if (state.loading && state.alerts.isEmpty)
@@ -62,10 +58,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (state.error != null)
-                _Message(
-                  icon: Icons.cloud_off_rounded,
-                  text: state.error!,
-                )
+                _Message(icon: Icons.cloud_off_rounded, text: state.error!)
               else if (state.alerts.isEmpty)
                 _Message(
                   icon: Icons.verified_rounded,
@@ -80,8 +73,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                     child: AlertCard(
                       alert: alert,
                       onResolve: alert.isOpen
-                          ? () =>
-                                context.read<AlertsCubit>().resolve(alert.id)
+                          ? () => context.read<AlertsCubit>().resolve(alert.id)
                           : null,
                     ),
                   ),

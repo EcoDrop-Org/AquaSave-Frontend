@@ -65,10 +65,7 @@ class OpenMeteoWeatherRemoteDataSource implements WeatherRemoteDataSource {
       throw const ServerException('No hay una sesion activa');
     }
 
-    return {
-      'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
-    };
+    return {'Accept': 'application/json', 'Authorization': 'Bearer $token'};
   }
 
   Map<String, dynamic> _decodeBody(String responseBody) {
@@ -95,8 +92,7 @@ class OpenMeteoWeatherRemoteDataSource implements WeatherRemoteDataSource {
       apparentTemperatureC:
           (json['apparentTemperatureC'] as num?)?.toDouble() ?? 0,
       humidityPct: (json['humidityPct'] as num?)?.toInt() ?? 0,
-      rainProbabilityPct:
-          (json['rainProbabilityPct'] as num?)?.toInt() ?? 0,
+      rainProbabilityPct: (json['rainProbabilityPct'] as num?)?.toInt() ?? 0,
       precipitationMm: (json['precipitationMm'] as num?)?.toDouble() ?? 0,
       windSpeedKmh: (json['windSpeedKmh'] as num?)?.toDouble() ?? 0,
       weatherCode: 0,

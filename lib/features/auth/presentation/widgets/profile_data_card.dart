@@ -151,10 +151,7 @@ class _ProfileDataCardState extends State<ProfileDataCard> {
         builder: (context, constraints) {
           final stacked = constraints.maxWidth < 720;
           _profileType ??= _rawUserType(widget.user.userType);
-          _userTypeCtrl.text = _readableUserType(
-            context,
-            widget.user.userType,
-          );
+          _userTypeCtrl.text = _readableUserType(context, widget.user.userType);
           final fields = _ProfileFields(
             nameCtrl: _nameCtrl,
             emailCtrl: _emailCtrl,

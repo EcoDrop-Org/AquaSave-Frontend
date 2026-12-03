@@ -18,9 +18,55 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  static const _mockDailyData = [68, 72, 65, 88, 71, 60, 78, 70, 54, 66, 84, 72, 68, 90];
-  static const _mockDailyLabels = ['16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29'];
-  static const _mockCumulative = [10.0, 25.0, 45.0, 70.0, 100.0, 140.0, 190.0, 250.0, 320.0, 400.0, 490.0, 590.0, 700.0, 820.0, 980.0];
+  static const _mockDailyData = [
+    68,
+    72,
+    65,
+    88,
+    71,
+    60,
+    78,
+    70,
+    54,
+    66,
+    84,
+    72,
+    68,
+    90,
+  ];
+  static const _mockDailyLabels = [
+    '16',
+    '17',
+    '18',
+    '19',
+    '20',
+    '21',
+    '22',
+    '23',
+    '24',
+    '25',
+    '26',
+    '27',
+    '28',
+    '29',
+  ];
+  static const _mockCumulative = [
+    10.0,
+    25.0,
+    45.0,
+    70.0,
+    100.0,
+    140.0,
+    190.0,
+    250.0,
+    320.0,
+    400.0,
+    490.0,
+    590.0,
+    700.0,
+    820.0,
+    980.0,
+  ];
 
   static const _crops = [
     ('Tomate', 580, Color(0xFF12480E)),
@@ -31,8 +77,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     ('Otros', 230, Color(0xFFD4C9B8)),
   ];
 
-  final IrrigationRemoteDataSourceImpl? _remote =
-      AppConstants.useMockData ? null : IrrigationRemoteDataSourceImpl();
+  final IrrigationRemoteDataSourceImpl? _remote = AppConstants.useMockData
+      ? null
+      : IrrigationRemoteDataSourceImpl();
 
   AnalyticsModel? _data;
   bool _loading = false;
@@ -52,7 +99,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     });
     try {
       final devState = context.read<DevicesBloc>().state;
-      final deviceId = (devState is DevicesLoaded && devState.devices.isNotEmpty)
+      final deviceId =
+          (devState is DevicesLoaded && devState.devices.isNotEmpty)
           ? devState.activeDevice.id
           : null;
       final data = await _remote.getAnalytics(deviceId);
@@ -134,11 +182,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.cloud_off_rounded, size: 48, color: Colors.grey),
+                      const Icon(
+                        Icons.cloud_off_rounded,
+                        size: 48,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(height: 12),
                       const Text('No se pudieron cargar los datos'),
                       const SizedBox(height: 12),
-                      ElevatedButton(onPressed: _fetch, child: const Text('Reintentar')),
+                      ElevatedButton(
+                        onPressed: _fetch,
+                        child: const Text('Reintentar'),
+                      ),
                     ],
                   ),
                 )
@@ -158,9 +213,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(flex: 14, child: _BarChartCard(data: _data)),
+                                Expanded(
+                                  flex: 14,
+                                  child: _BarChartCard(data: _data),
+                                ),
                                 const SizedBox(width: AppDimensions.spaceMd),
-                                Expanded(flex: 10, child: _LineChartCard(data: _data)),
+                                Expanded(
+                                  flex: 10,
+                                  child: _LineChartCard(data: _data),
+                                ),
                               ],
                             );
                           }
@@ -196,8 +257,14 @@ class _KpiRow extends StatelessWidget {
     final kpis = d != null
         ? [
             ('Consumo total', '${d.kpis.totalLiters.toStringAsFixed(0)} L'),
-            ('Promedio diario', '${d.kpis.avgDailyLiters.toStringAsFixed(0)} L'),
-            ('Duración media', '${d.kpis.avgDurationMin.toStringAsFixed(0)} min'),
+            (
+              'Promedio diario',
+              '${d.kpis.avgDailyLiters.toStringAsFixed(0)} L',
+            ),
+            (
+              'Duración media',
+              '${d.kpis.avgDurationMin.toStringAsFixed(0)} min',
+            ),
             ('Eventos de riego', '${d.kpis.totalEvents}'),
           ]
         : const [
@@ -210,20 +277,40 @@ class _KpiRow extends StatelessWidget {
     return LayoutBuilder(
       builder: (_, c) {
         final wide = c.maxWidth >= 600;
-        final cards = kpis.map((k) => _KpiCard(label: k.$1, value: k.$2)).toList();
+        final cards = kpis
+            .map((k) => _KpiCard(label: k.$1, value: k.$2))
+            .toList();
         if (wide) {
           return Row(
-            children: cards
-                .expand((w) => [Expanded(child: w), const SizedBox(width: AppDimensions.spaceMd)])
-                .toList()
-              ..removeLast(),
+            children:
+                cards
+                    .expand(
+                      (w) => [
+                        Expanded(child: w),
+                        const SizedBox(width: AppDimensions.spaceMd),
+                      ],
+                    )
+                    .toList()
+                  ..removeLast(),
           );
         }
         return Column(
           children: [
-            Row(children: [Expanded(child: cards[0]), const SizedBox(width: 12), Expanded(child: cards[1])]),
+            Row(
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[1]),
+              ],
+            ),
             const SizedBox(height: 12),
-            Row(children: [Expanded(child: cards[2]), const SizedBox(width: 12), Expanded(child: cards[3])]),
+            Row(
+              children: [
+                Expanded(child: cards[2]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[3]),
+              ],
+            ),
           ],
         );
       },
@@ -278,7 +365,9 @@ class _BarChartCard extends StatelessWidget {
     final d = data;
     final rawData = (d != null && d.dailyValues.isNotEmpty)
         ? d.dailyValues
-        : _AnalyticsScreenState._mockDailyData.map((e) => e.toDouble()).toList();
+        : _AnalyticsScreenState._mockDailyData
+              .map((e) => e.toDouble())
+              .toList();
     final labels = (d != null && d.dailyLabels.isNotEmpty)
         ? d.dailyLabels
         : _AnalyticsScreenState._mockDailyLabels;
@@ -297,7 +386,10 @@ class _BarChartCard extends StatelessWidget {
         children: [
           Text(
             'Consumo por día',
-            style: tt.headlineMedium?.copyWith(fontSize: 20, color: Colors.black),
+            style: tt.headlineMedium?.copyWith(
+              fontSize: 20,
+              color: Colors.black,
+            ),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -377,7 +469,10 @@ class _LineChartCard extends StatelessWidget {
         children: [
           Text(
             'Consumo acumulado',
-            style: tt.headlineMedium?.copyWith(fontSize: 20, color: Colors.black),
+            style: tt.headlineMedium?.copyWith(
+              fontSize: 20,
+              color: Colors.black,
+            ),
           ),
           const SizedBox(height: 20),
           SizedBox(
@@ -544,8 +639,22 @@ class _CropCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(name, style: tt.bodySmall?.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black)),
-                        Text('${val.toStringAsFixed(1)} L', style: tt.bodySmall?.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black)),
+                        Text(
+                          name,
+                          style: tt.bodySmall?.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                        Text(
+                          '${val.toStringAsFixed(1)} L',
+                          style: tt.bodySmall?.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -554,7 +663,9 @@ class _CropCard extends StatelessWidget {
                         Container(
                           height: 8,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF31412F).withValues(alpha: 0.12),
+                            color: const Color(
+                              0xFF31412F,
+                            ).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
@@ -562,7 +673,10 @@ class _CropCard extends StatelessWidget {
                           widthFactor: pct,
                           child: Container(
                             height: 8,
-                            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
                           ),
                         ),
                       ],

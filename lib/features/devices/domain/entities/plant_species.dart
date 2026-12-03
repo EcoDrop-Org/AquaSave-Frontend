@@ -8,8 +8,7 @@ enum PlantCategory {
   suculentas('suculentas', 'Suculentas y cactus'),
   interior('interior', 'Plantas de interior'),
   flores('flores', 'Flores y orquídeas'),
-  terraza('terraza', 'Plantas de terraza'),
-  ;
+  terraza('terraza', 'Plantas de terraza');
 
   const PlantCategory(this.id, this.label);
 
