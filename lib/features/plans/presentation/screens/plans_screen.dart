@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_dimensions.dart';
+import '../../../../shared/widgets/app_header.dart';
 import '../../domain/entities/service_plan.dart';
 import '../cubit/plans_cubit.dart';
 
@@ -39,50 +41,126 @@ class _PlansScreenState extends State<PlansScreen> {
 
         final current = state.subscription;
 
-        return RefreshIndicator(
-          onRefresh: () => context.read<PlansCubit>().load(),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+        return SafeArea(
+          bottom: false,
+          child: Column(
             children: [
-              Text('Planes', style: tt.headlineSmall),
-              const SizedBox(height: 4),
-              Text(
-                'Elige las prestaciones que quieras. Tu nivel de experiencia '
-                'no cambia tu plan.',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 16),
-              if (current != null) _CurrentCard(subscription: current),
-              const SizedBox(height: 16),
-              ...state.plans.map(
-                (plan) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _PlanCard(
-                    plan: plan,
-                    isCurrent: current?.plan.id == plan.id,
-                    busy: state.busyPlanId == plan.id,
-                    onSubscribe: plan.isFree || current?.plan.id == plan.id
-                        ? null
-                        : () => context.read<PlansCubit>().subscribe(plan.id),
+              const AppHeader(title: 'Planes'),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => context.read<PlansCubit>().load(),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.spaceMd,
+                      AppDimensions.spaceLg,
+                      AppDimensions.spaceMd,
+                      AppDimensions.spaceXl,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1120),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Elige las prestaciones que quieras. Tu nivel '
+                              'de experiencia no cambia tu plan.',
+                              style: tt.bodyMedium?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppDimensions.spaceMd),
+                            if (current != null)
+                              _CurrentCard(subscription: current),
+                            if (current != null)
+                              const SizedBox(height: AppDimensions.spaceMd),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final cards = [
+                                  for (final plan in state.plans)
+                                    _PlanCard(
+                                      plan: plan,
+                                      isCurrent: current?.plan.id == plan.id,
+                                      busy: state.busyPlanId == plan.id,
+                                      onSubscribe:
+                                          plan.isFree ||
+                                              current?.plan.id == plan.id
+                                          ? null
+                                          : () => context
+                                                .read<PlansCubit>()
+                                                .subscribe(plan.id),
+                                    ),
+                                ];
+
+                                // En pantalla ancha los planes van en fila
+                                // para poder compararlos de un vistazo; en
+                                // movil apilados, que es lo unico que cabe.
+                                if (constraints.maxWidth < 720) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final card in cards) ...[
+                                        card,
+                                        const SizedBox(
+                                          height: AppDimensions.spaceSm,
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                }
+
+                                // IntrinsicHeight iguala la altura de las
+                                // tarjetas, que traen distinto numero de
+                                // prestaciones. Con stretch a secas la
+                                // tarjeta no sabe cuanto mide y un Spacer
+                                // dentro de ella lanzaria en movil.
+                                return IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (
+                                        var i = 0;
+                                        i < cards.length;
+                                        i++
+                                      ) ...[
+                                        if (i > 0)
+                                          const SizedBox(
+                                            width: AppDimensions.spaceSm,
+                                          ),
+                                        Expanded(child: cards[i]),
+                                      ],
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: AppDimensions.spaceMd),
+                            if (current != null && !current.plan.isFree)
+                              OutlinedButton.icon(
+                                onPressed: state.busyPlanId != null
+                                    ? null
+                                    : () => _confirmCancel(context),
+                                icon: const Icon(Icons.cancel_outlined),
+                                label: const Text('Cancelar mi suscripción'),
+                              ),
+                            const SizedBox(height: AppDimensions.spaceXs),
+                            Text(
+                              'Cancelar solo cambia las prestaciones: tus '
+                              'plantas, umbrales y el control del riego '
+                              'siguen funcionando igual.',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              if (current != null && !current.plan.isFree)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: OutlinedButton.icon(
-                    onPressed: state.busyPlanId != null
-                        ? null
-                        : () => _confirmCancel(context),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Cancelar mi suscripción'),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Text(
-                'Cancelar solo cambia las prestaciones: tus plantas, umbrales '
-                'y el control del riego siguen funcionando igual.',
-                style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
           ),
@@ -205,16 +283,24 @@ class _PlanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            plan.name,
+            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          // El precio debajo del nombre y no al lado: en tres columnas el
+          // nombre y el precio no caben en la misma linea.
           Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
             children: [
-              Expanded(child: Text(plan.name, style: tt.titleLarge)),
               Text(
                 plan.isFree
                     ? 'Gratis'
                     : 'S/ ${plan.pricePen.toStringAsFixed(0)}',
-                style: tt.titleLarge?.copyWith(
+                style: tt.headlineSmall?.copyWith(
                   color: cs.primary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               if (!plan.isFree)

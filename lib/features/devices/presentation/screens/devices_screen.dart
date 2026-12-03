@@ -9,7 +9,9 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_dimensions.dart';
 import '../../../../shared/widgets/app_header.dart';
 import '../../domain/entities/device.dart';
+import '../../data/datasources/remote/plant_suggestions_datasource.dart';
 import '../../domain/entities/plant_species.dart';
+import '../widgets/plant_photo_picker.dart';
 import '../cubit/species_info_cubit.dart';
 import '../widgets/plant_photo.dart';
 import '../bloc/devices_bloc.dart';
@@ -284,6 +286,9 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
   final descriptionCtrl = TextEditingController();
   // Nombre que escribe el usuario cuando elige "Otra planta".
   final otherNameCtrl = TextEditingController();
+  // Foto elegida de la galeria. Obligatoria con "Otra planta": una planta
+  // sin imagen no debe poder crearse.
+  PlantSuggestion? otherSuggestion;
 
   void showMessage(String message) {
     ScaffoldMessenger.of(
@@ -301,6 +306,12 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
       // Sin nombre no hay con que buscar su foto ni sus cuidados.
       if (selectedSpecies!.isGeneric && otherNameCtrl.text.trim().length < 3) {
         showMessage('Escribe el nombre de tu planta');
+        return false;
+      }
+      // Toda planta debe quedar con foto, asi que hay que elegir una de
+      // las que devolvio la busqueda.
+      if (selectedSpecies!.isGeneric && otherSuggestion == null) {
+        showMessage('Elige la foto de tu planta');
         return false;
       }
     }
@@ -342,7 +353,12 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
         longitude: place?.longitude,
         // Con "Otra planta" el nombre escrito va como nota: el backend lo
         // usa para buscar su foto y ficha.
-        description: _noteFor(selectedSpecies, otherNameCtrl, description),
+        description: _noteFor(
+          selectedSpecies,
+          otherNameCtrl,
+          description,
+          otherSuggestion,
+        ),
         speciesId: selectedSpecies?.id,
         locationByLocale: localeMap,
       ),
@@ -384,6 +400,9 @@ Future<void> _showDeviceOnboardingDialog(BuildContext context) async {
               1 => _WizardSpeciesStep(
                 selected: selectedSpecies,
                 otherNameCtrl: otherNameCtrl,
+                otherSuggestion: otherSuggestion,
+                onSuggestionChanged: (value) =>
+                    setWizardState(() => otherSuggestion = value),
                 onChanged: (value) =>
                     setWizardState(() => selectedSpecies = value),
               ),
@@ -488,8 +507,13 @@ String? _noteFor(
   PlantSpecies? species,
   TextEditingController otherNameCtrl,
   String description,
+  PlantSuggestion? suggestion,
 ) {
-  final other = otherNameCtrl.text.trim();
+  // El nombre cientifico del candidato elegido, no lo que se tecleo: es el
+  // termino con el que el backend resuelve esa misma foto y su ficha.
+  final other = suggestion?.scientificName.trim().isNotEmpty == true
+      ? suggestion!.scientificName.trim()
+      : otherNameCtrl.text.trim();
   if (species?.isGeneric == true && other.isNotEmpty) {
     return description.isEmpty ? other : '$other. $description';
   }
@@ -636,11 +660,15 @@ class _WizardFooter extends StatelessWidget {
 class _WizardSpeciesStep extends StatefulWidget {
   final PlantSpecies? selected;
   final TextEditingController otherNameCtrl;
+  final PlantSuggestion? otherSuggestion;
+  final ValueChanged<PlantSuggestion?> onSuggestionChanged;
   final ValueChanged<PlantSpecies> onChanged;
 
   const _WizardSpeciesStep({
     required this.selected,
     required this.otherNameCtrl,
+    required this.otherSuggestion,
+    required this.onSuggestionChanged,
     required this.onChanged,
   });
 
@@ -796,6 +824,8 @@ class _WizardSpeciesStepState extends State<_WizardSpeciesStep> {
         _OtherPlantCard(
           selected: widget.selected?.isGeneric ?? false,
           controller: widget.otherNameCtrl,
+          suggestion: widget.otherSuggestion,
+          onSuggestionChanged: widget.onSuggestionChanged,
           onTap: () => widget.onChanged(PlantSpeciesCatalog.generic),
         ),
         if (widget.selected case final species?) ...[
@@ -919,11 +949,15 @@ class _SpeciesCard extends StatelessWidget {
 class _OtherPlantCard extends StatelessWidget {
   final bool selected;
   final TextEditingController controller;
+  final PlantSuggestion? suggestion;
+  final ValueChanged<PlantSuggestion?> onSuggestionChanged;
   final VoidCallback onTap;
 
   const _OtherPlantCard({
     required this.selected,
     required this.controller,
+    required this.suggestion,
+    required this.onSuggestionChanged,
     required this.onTap,
   });
 
@@ -991,10 +1025,16 @@ class _OtherPlantCard extends StatelessWidget {
                     isDense: true,
                   ),
                 ),
+                const SizedBox(height: 10),
+                PlantPhotoPicker(
+                  controller: controller,
+                  selection: suggestion,
+                  onSelected: onSuggestionChanged,
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  'Buscaremos su foto y sus cuidados. Usaremos valores de '
-                  'humedad generales hasta conocerla mejor.',
+                  'Usaremos valores de humedad generales hasta conocerla '
+                  'mejor.',
                   style: tt.labelSmall?.copyWith(
                     color: cs.onSurface.withValues(alpha: 0.6),
                     height: 1.3,
