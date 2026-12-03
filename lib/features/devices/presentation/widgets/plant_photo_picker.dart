@@ -137,15 +137,25 @@ class _PlantPhotoPickerState extends State<PlantPhotoPicker> {
             ],
           )
         else if (typed.length >= 2 && _results.isEmpty)
-          Text(
-            'No encontramos fotos de "$typed". Prueba con otro nombre, por '
-            'ejemplo el nombre común o el científico.',
-            style: tt.labelSmall?.copyWith(color: cs.error, height: 1.3),
+          // El backend siempre devuelve opciones, asi que una lista vacia
+          // significa que la peticion fallo (sin conexion o API caida).
+          Row(
+            children: [
+              Icon(Icons.wifi_off_rounded, size: 14, color: cs.error),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'No pudimos cargar las fotos. Revisa tu conexión y '
+                  'vuelve a escribir el nombre.',
+                  style: tt.labelSmall?.copyWith(color: cs.error, height: 1.3),
+                ),
+              ),
+            ],
           )
         else if (_results.isNotEmpty) ...[
           Text(
             chosen == null
-                ? 'Elige la foto de tu planta'
+                ? 'Elige la foto de tu planta o la que más se parezca'
                 : 'Puedes cambiar la foto',
             style: tt.labelMedium?.copyWith(
               color: cs.onSurface,

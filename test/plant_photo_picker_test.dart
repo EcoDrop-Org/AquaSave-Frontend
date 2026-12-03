@@ -84,8 +84,11 @@ void main() {
     );
     await tester.pump();
 
+    // Con menos de dos letras no se consulta nada: ni spinner, ni error,
+    // ni galeria. El error solo aparece si la peticion llega a fallar.
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.textContaining('No encontramos'), findsNothing);
+    expect(find.textContaining('No pudimos cargar'), findsNothing);
+    expect(find.textContaining('Elige la foto'), findsNothing);
     ctrl.dispose();
   });
 }
