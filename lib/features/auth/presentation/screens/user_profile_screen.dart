@@ -714,9 +714,11 @@ class _GoogleAccountNotice extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Tu cuenta no usa contrasena en AquaSave, asi que no hay '
-                  'ninguna que cambiar aqui. Si quieres cambiar la de tu '
-                  'cuenta de Google, hazlo desde tu cuenta de Google.',
+                  'Tu cuenta no usa contrasena en AquaSave, por eso no hay '
+                  'ninguna que cambiar aqui. Si quieres ademas poder entrar '
+                  'con tu correo y una contrasena, cierra sesion y usa '
+                  '"¿Olvidaste tu contrasena?" para crearla. Tu acceso con '
+                  'Google seguira funcionando igual.',
                   style: tt.bodySmall?.copyWith(
                     color: cs.onSurface.withValues(alpha: 0.66),
                     height: 1.35,
