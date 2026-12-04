@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../../../../core/utils/photo_url.dart';
 import '../../data/datasources/remote/plant_suggestions_datasource.dart';
 
 /// Busca la planta por nombre y obliga a elegir una de las fotos.
@@ -227,7 +228,7 @@ class _PhotoOption extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Image.network(
-                    suggestion.imageUrl,
+                    resolvePhotoUrl(suggestion.imageUrl)!,
                     fit: BoxFit.cover,
                     // La imagen viene de una API externa: si falla la carga
                     // se muestra un hueco, no un error rojo de Flutter.
@@ -311,7 +312,7 @@ class _ChosenSummary extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: Image.network(
-              suggestion.imageUrl,
+              resolvePhotoUrl(suggestion.imageUrl)!,
               width: 40,
               height: 40,
               fit: BoxFit.cover,

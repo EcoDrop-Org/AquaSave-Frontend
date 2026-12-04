@@ -1,3 +1,4 @@
+import '../../../../core/utils/photo_url.dart';
 import 'package:flutter/material.dart';
 
 /// Foto de la planta, con icono de respaldo.
@@ -24,7 +25,8 @@ class PlantPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final url = imageUrl?.trim();
+    // Resuelve las rutas del proxy de fotos a una URL absoluta.
+    final url = resolvePhotoUrl(imageUrl);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
